@@ -396,6 +396,7 @@ export function migrate(design) {
         migrated_design.version = '13';
     case '13':
         // console.log('Convert from 13 to 14');
+        design.system_controls.enable_auto_std_size = 1; // Default to auto standard size on
         var oldEndType = design.symbol_table[44].value;
 
         // Delete the version-13 AddCoils@Solid entry at index 46 before inserting new entries.
