@@ -346,6 +346,7 @@ export function migrate(design) {
             delete design.symbol_table[34].format; // Delete format: 'table'
             design.symbol_table[34].value = 'User_Specified'; // Set Material_Type to User_Specified
         }
+        design.system_controls.enable_auto_std_size = 1; // Default to auto standard size on
         migrated_design.version = '10';
     case '10':
 
