@@ -323,6 +323,7 @@ export function migrate(design) {
               "Default values in the internal materials table have changed to allow higher stresses in torsion springs. If your previously \"FEASIBLE\" design is now \"NOT FEASIBLE\", use the Help button below for more information.",
               'info', '', '/docs/Help/DesignTypes/Spring/Torsion/description.html#t_allowableStressUpdate');
         }
+        design.system_controls.enable_auto_std_size = 1; // Default to auto standard size on
         migrated_design.version = '10';
     case '10':
         // console.log('Convert from 10 to 11');
