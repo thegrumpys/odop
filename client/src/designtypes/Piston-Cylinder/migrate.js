@@ -115,6 +115,7 @@ export function migrate(design) {
     case '7':
         // console.log('Convert from 7 to 8');
         design.system_controls.enable_auto_search = 1; // Default to auto search on
+        design.system_controls.enable_auto_std_size = 1; // Default to auto standard size on
         migrated_design.version = '8';
     case '8':
 
