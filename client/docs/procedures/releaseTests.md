@@ -21,8 +21,9 @@ tables. The new workflow tests use unique records and clean up their own data.
 
 ## Client tests
 
-Open a terminal in the `client` directory and run `npm test` or `npm run test`.
-For a noninteractive run, use `npm test -- --watchAll=false --runInBand`.
+Open a terminal in `client` and run `npm test` to run the standalone Jest suite.
+Use `npm test -- --watch` for watch mode and `npm run coverage` for coverage.
+For a serial CI run, use `npm test -- --watchAll=false --runInBand`.
 
 The additional `src/__test__/UserWorkflows.test.js` renders the actual application
 with React, routing, Redux, calculations, dialogs and browser storage. Only HTTP

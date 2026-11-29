@@ -186,6 +186,16 @@ _____
     cd git\odop\client  
     npm start  
 
+Open `http://localhost:3000` to use the Vite development server. It forwards
+`/api` requests to Express at `http://localhost:5000` and reads the client
+settings in `client/.env`.
+
+Run `npm run build` from `client` to write the production bundle to
+`client/build`. The root `npm run heroku-postbuild` installs the client from its
+lockfile, builds the application, compiles the Harp documentation, and generates
+the Lunr indexes. Heroku's runtime environment injection uses the JavaScript
+files in `client/build/static/js`.
+
 _____
 
 ### Heroku  
