@@ -10,7 +10,7 @@
     "start": "node server.js",
     "start-debug": "node --inspect-brk server.js",
     "server": "nodemon server.js",
-    "heroku-postbuild": "cd client && npm install && npm run build && harp docs build/docs && cd .. && node ./scripts/build_index.js client/build/docs",
+    "heroku-postbuild": "cd client && npm ci --include=dev && npm run build && harp docs build/docs && cd .. && node ./scripts/build_index.js client/build/docs",
     "test": "mocha --require ./test/setup.js --timeout 10000",
     "generate-startup-sql": "node scripts/generate_startup_sql.js",
     "check-startup-sql": "node scripts/generate_startup_sql.js --check",

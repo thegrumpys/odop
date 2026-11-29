@@ -200,7 +200,7 @@ export const execute = {
                     </p>
 
                     <p>
-                    The "<b>%_Avail_Deflect @ 2 > 80%</b>" alert and Report 1 message:
+                    The "<b>%_Avail_Deflect @ 2 &gt; 80%</b>" alert and Report 1 message:
                     "<b>Coil to coil contact may cause inaccuracy in point 2.</b>"
                     are produced any time that the second load uses more
                     than 80 % of available deflection.

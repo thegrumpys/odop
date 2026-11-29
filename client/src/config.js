@@ -1,5 +1,4 @@
 import runtimeEnv from '@mars/heroku-js-runtime-env';
-require('dotenv').config();
 
 var node_env;
 var issuer;
