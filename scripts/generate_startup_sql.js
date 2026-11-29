@@ -23,8 +23,8 @@ if (process.argv.slice(2).some(argument => argument !== '--check')) {
 const exportDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'odop-startup-migration-exports-'));
 console.log('Verifying startup migration exports. Files: ' + exportDirectory);
 const verification = spawnSync(process.execPath, [
-  clientRequire.resolve('react-app-rewired/bin/index.js'),
-  'test', '--env=jsdom', '--watchAll=false', '--runInBand',
+  clientRequire.resolve('jest/bin/jest'),
+  '--runInBand',
   '--runTestsByPath', 'src/__test__/StartupMigrationExports.test.js',
 ], {
   cwd: path.join(root, 'client'),
@@ -48,7 +48,7 @@ function compileClient(module, filename) {
     configFile: false,
     presets: [
       [clientRequire.resolve('@babel/preset-env'), { targets: { node: '20' } }],
-      clientRequire.resolve('@babel/preset-react'),
+      [clientRequire.resolve('@babel/preset-react'), { runtime: 'automatic' }],
     ],
   });
   module._compile(code, filename);

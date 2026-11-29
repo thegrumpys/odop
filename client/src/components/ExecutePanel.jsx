@@ -4,7 +4,7 @@ import { load, changeResultTerminationCondition } from '../store/actions';
 import { dumpers } from '../store/dumpers';
 import { logUsage } from '../logUsage';
 import config from '../config';
-import { executeStart, executeStop, setExecuteName, setShow, setPrefix, setStates, setStep, setTitle, setText, setStartTime, setTestGenerate, outputStart, outputLine, outputStop } from '../store/actions';
+import { executeStart, executeStop, setExecuteName, setShow, setPrefix, setStates, setStep, setTestGenerate, outputStart, outputLine, outputStop } from '../store/actions';
 import store from '../store/store';
 
 export const startExecute = (prefix, executeName, run=false) => {

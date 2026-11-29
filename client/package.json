@@ -4,14 +4,11 @@
   "description": "Open Design Optimization Platform (ODOP) Client",
   "main": "index.js",
   "scripts": {
-    "start": "react-app-rewired start",
-    "build": "react-app-rewired build",
-    "test": "react-app-rewired test --env=jsdom --detectOpenHandles",
-    "coverage": "react-app-rewired test --env=jsdom --coverage",
-    "eject": "react-scripts eject",
-    "analyze": "source-map-explorer 'build/static/js/*.js'",
-    "postinstall": "patch-package",
-    "heroku-cleanup": "npx patch-package"
+    "start": "vite",
+    "build": "vite build",
+    "test": "jest --detectOpenHandles",
+    "coverage": "jest --coverage",
+    "analyze": "source-map-explorer 'build/static/js/*.js'"
   },
   "repository": {
     "type": "git",
@@ -23,7 +20,6 @@
     "url": "https://github.com/thegrumpys/odop/issues"
   },
   "homepage": "https://odop.heroku.com/",
-  "proxy": "http://localhost:5000",
   "browserslist": [
     ">0.2%",
     "not dead",
@@ -42,30 +38,28 @@
     "react-dom": "^19.3.0",
     "react-redux": "^9.3.0",
     "react-router-dom": "^7.18.4",
-    "react-scripts": "^5.0.1",
-    "redux": "^5.0.1",
-    "util": "^0.12.5"
+    "redux": "^5.0.1"
   },
   "devDependencies": {
-    "@babel/plugin-proposal-private-property-in-object": "^7.21.11",
-    "assert": "^2.1.0",
-    "browserify-fs": "^1.0.0",
-    "buffer": "^6.0.3",
-    "crypto-browserify": "^3.12.0",
-    "fs": "^0.0.1-security",
-    "https-browserify": "^1.0.0",
-    "os-browserify": "^0.3.0",
-    "patch-package": "^8.0.1",
+    "@babel/core": "^7.29.16",
+    "@babel/preset-env": "^7.29.14",
+    "@babel/preset-react": "^7.29.7",
+    "@vitejs/plugin-react": "^6.3.0",
+    "babel-jest": "^30.5.2",
+    "jest": "^30.5.2",
+    "jest-environment-jsdom": "^30.5.2",
+    "jsdom": "^26.1.0",
+    "magic-string": "^1.4.5",
     "path-browserify": "^1.0.1",
-    "process": "^0.11.10",
-    "react-app-rewired": "^2.2.1",
-    "stream-browserify": "^3.0.0",
-    "stream-http": "^3.2.0",
-    "url": "^0.11.3"
+    "vite": "^8.4.0",
+    "vite-plugin-commonjs": "0.10.4"
   },
   "allowScripts": {
-    "core-js@3.44.0": true,
-    "core-js-pure@3.44.0": true,
+    "@parcel/watcher@2.6.0": true,
     "fsevents@2.3.3": true
+  },
+  "overrides": {
+    "glob": "^14.0.7",
+    "minimatch": "^11.0.9"
   }
 }
