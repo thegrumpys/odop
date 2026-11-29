@@ -186,9 +186,9 @@ _____
     cd git\odop\client  
     npm start  
 
-Open `http://localhost:3000` to use the Vite development server. It forwards
-`/api` requests to Express at `http://localhost:5000` and reads the client
-settings in `client/.env`.
+Vite opens `http://localhost:3000` in your browser when the development server
+starts. It forwards `/api` requests to Express at `http://localhost:5000` and
+reads the client settings in `client/.env`.
 
 Run `npm run build` from `client` to write the production bundle to
 `client/build`. The root `npm run heroku-postbuild` installs the client from its
