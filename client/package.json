@@ -57,5 +57,9 @@
   "allowScripts": {
     "@parcel/watcher@2.6.0": true,
     "fsevents@2.3.3": true
+  },
+  "overrides": {
+    "glob": "^14.0.7",
+    "minimatch": "^11.0.9"
   }
 }
