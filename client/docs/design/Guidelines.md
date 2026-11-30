@@ -80,7 +80,7 @@ ___
 
 ##  Tooltip and end type image guidelines
 
-See: [Procedure to create tooltip and end type images](/docs/procedures/tooltipimages.html)
+See: [Procedure to create tooltip and end type images](/docs/procedures/tooltipImages.html)
 
 ___
 

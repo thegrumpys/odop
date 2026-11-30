@@ -55,7 +55,7 @@ catalogs of stock designs.
 
 &nbsp; 
 
-See [ODOP Structure](png/ODOP_StructureDiagram.png) 
+See [ODOP Structure](img/ODOP_StructureDiagram.png) 
 for a high level overview of the ODOP program's structure as a platform. 
 
 A high level overview of the ODOP Design Process Flow is available. 
