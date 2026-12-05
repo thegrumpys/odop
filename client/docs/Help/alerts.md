@@ -76,7 +76,7 @@ that will resolve the alerts.
  - [Default constraint not enabled](/docs/Help/DesignTypes/Spring/alerts.html#DefaultConstraint)  
  - [Value of Tensile is suspect](/docs/Help/DesignTypes/Spring/alerts.html#TensileValueSuspect)  
  - [Coils_T = Inactive_Coils](/docs/Help/DesignTypes/Spring/Compression/alerts.html#Coils_T_eq_Inactive_Coils)  
- - [Force_1 >= Force_2](/docs/Help/DesignTypes/Spring/Compression/alerts.html#F1_GE_F2)  
+ - [Force_1 > Force_2](/docs/Help/DesignTypes/Spring/Compression/alerts.html#F1_GT_F2)
  - [Excess Force](/docs/Help/DesignTypes/Spring/Compression/alerts.html#Excess_Force)  
  - [L_Free < L_Solid](/docs/Help/DesignTypes/Spring/Compression/alerts.html#L_Free_LT_L_Solid)  
  - [L_2 < L_solid](/docs/Help/DesignTypes/Spring/Compression/alerts.html#L_2_LT_L_Solid)  
@@ -89,7 +89,7 @@ that will resolve the alerts.
  - [Stress_Initial > Stress_Init_Hi](/docs/Help/DesignTypes/Spring/Extension/alerts.html#SInit_GT_SInit_Hi)  
  - [Fatigue failure at end is possible](/docs/Help/DesignTypes/Spring/Extension/alerts.html#FatigueInHook)  
  - [Material property data not available](/docs/Help/DesignTypes/Spring/Extension/alerts.html#NoMatProp)  
- - [M_1 >= M_2](/docs/Help/DesignTypes/Spring/Torsion/alerts.html#M1_GE_M2)  
+ - [M_1 > M_2](/docs/Help/DesignTypes/Spring/Torsion/alerts.html#M1_GT_M2)
 
 ___
 
