@@ -1,4 +1,6 @@
+import { join } from 'node:path';
 import MagicString from 'magic-string';
+import serveStatic from 'serve-static';
 import { defineConfig, loadEnv, transformWithOxc } from 'vite';
 import react from '@vitejs/plugin-react';
 import commonjs from 'vite-plugin-commonjs';
@@ -20,6 +22,17 @@ const clientKeys = [
 ];
 
 const appSource = /\/src\/.*\.jsx?$/;
+
+const docsIndex = {
+  name: 'odop-docs-index',
+  configureServer(server) {
+    const { publicDir } = server.config;
+    if (publicDir) {
+      // Serve Harp directory indexes before Vite falls back to the app page.
+      server.middlewares.use('/docs', serveStatic(join(publicDir, 'docs')));
+    }
+  },
+};
 
 const legacyJSX = {
   name: 'odop-legacy-jsx',
@@ -78,7 +91,7 @@ export default defineConfig(({ command, mode }) => {
   }
 
   return {
-    plugins: [legacyJSX, commonjs(), designModuleInterop, react(), runtimeEnvSlot],
+    plugins: [docsIndex, legacyJSX, commonjs(), designModuleInterop, react(), runtimeEnvSlot],
     define: { 'process.env': JSON.stringify(clientEnv) },
     // The dependency scanner cannot parse the app's JSX in .js files.
     optimizeDeps: {
