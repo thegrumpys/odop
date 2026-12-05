@@ -407,10 +407,10 @@ app.get('/api/v1/designtypes', authenticationRequired, async (req, res) => {
   var value;
   var user = req.uid;
 //  console.log('SERVER: In GET /api/v1/designtypes', 'user=', user);
-  var stmt = 'SELECT DISTINCT type FROM design WHERE (user = \'' + user + '\' OR user IS NULL) ORDER BY type';
+  var stmt = 'SELECT DISTINCT type FROM design WHERE (user = ? OR user IS NULL) ORDER BY type';
 //  console.log('SERVER:', 'stmt=', stmt);
   try {
-    const [rows] = await db.execute(stmt);
+    const [rows] = await db.execute(stmt, [user]);
 //    console.log('SERVER: After SELECT', 'rows=', rows);
     value = rows.map((row) => { return row.type });
 //    console.log('SERVER: After SELECT DISTINCT', 'value=', value);
@@ -428,10 +428,10 @@ app.get('/api/v1/designtypes/:type/designs', authenticationRequired, async (req,
   var user = req.uid;
   var type = req.params['type'];
 //  console.log('SERVER: In GET /api/v1/designtypes/' + type + '/designs', 'user=', user);
-  var stmt = 'SELECT user, name FROM design WHERE (user = \'' + user + '\' OR user IS NULL) AND type = \'' + type + '\' ORDER BY name ASC, user DESC';
+  var stmt = 'SELECT user, name FROM design WHERE (user = ? OR user IS NULL) AND type = ? ORDER BY name ASC, user DESC';
 //  console.log('SERVER:', 'stmt=', stmt);
   try {
-    const [rows] = await db.execute(stmt);
+    const [rows] = await db.execute(stmt, [user, type]);
 //    console.log('SERVER: After SELECT', 'rows=', rows);
     value = rows.map((row) => { return { user: row.user, name: row.name } });
 //    console.log('SERVER: After SELECT', 'value=', value);
@@ -450,12 +450,11 @@ app.get('/api/v1/designtypes/:type/designs/:name', authenticationRequired, async
   var user = req.uid;
   var type = req.params['type'];
   var name = req.params['name'];
-  name = name.replace(/[']/ig, "''"); // replace one single quote with an two single quotes throughout
 //  console.log('SERVER: In GET /api/v1/designtypes/' + type + '/designs/' + name, 'user=', user);
-  var stmt = 'SELECT * FROM design WHERE (user = \'' + user + '\' OR user IS NULL) AND type = \'' + type + '\' AND name = \'' + name + '\' ORDER BY user DESC';
+  var stmt = 'SELECT * FROM design WHERE (user = ? OR user IS NULL) AND type = ? AND name = ? ORDER BY user DESC';
 //  console.log('SERVER:', 'stmt=', stmt);
   try {
-    const [rows] = await db.execute(stmt);
+    const [rows] = await db.execute(stmt, [user, type, name]);
 //    console.log('SERVER: After SELECT', 'rows=', rows);
     if (!rows.length) {
       sendMessage(res, '', '', null, 404);
@@ -481,35 +480,25 @@ app.post('/api/v1/designtypes/:type/designs/:name', authenticationRequired, asyn
   var user = req.uid;
   var type = req.body?.type;
   var name = req.params['name'];
-  name = name.replace(/[']/ig, "''"); // replace one single quote with an two single quotes throughout
 //  console.log('SERVER: In POST /api/v1/designtypes/' + type + '/designs/' + name, 'user=', user);
   if (req.uid === "null" || req.body === undefined || req.body.length === 0 || req.body.type === undefined || req.body.type !== req.params['type']) {
     sendMessage(res, '', '', null, 400);
   } else {
     delete req.body.type; // Do not save the type in the blob
     value = JSON.stringify(req.body); // Convert blob to string
-    var stmt = 'SELECT COUNT(*) AS count FROM design WHERE user = \'' + user + '\' AND type = \'' + type + '\' AND name = \'' + name + '\'';
+    var stmt = 'SELECT COUNT(*) AS count FROM design WHERE user = ? AND type = ? AND name = ?';
 //    console.log('SERVER:', 'stmt=', stmt);
     try {
-      const [rows] = await db.execute(stmt);
+      const [rows] = await db.execute(stmt, [user, type, name]);
 //      console.log('SERVER: After SELECT', 'rows=', rows);
       if (rows[0].count > 0) {
         sendMessage(res, '', '', null, 400);
       } else {
 //        console.log('SERVER: In POST /api/v1/designs/' + name, 'type=', type, 'value=', value);
-        value = value.replace(/[']/ig, "''") // replace one single quote with an two single quotes throughout
-          .replace(/\\n/g, "\\\\n")
-          .replace(/\\'/g, "\\\\'")
-          .replace(/\\"/g, '\\\\"')
-          .replace(/\\&/g, "\\\\&")
-          .replace(/\\r/g, "\\\\r")
-          .replace(/\\t/g, "\\\\t")
-          .replace(/\\b/g, "\\\\b")
-          .replace(/\\f/g, "\\\\f");
-        var stmt = 'INSERT INTO design (user, type, name, value) VALUES (\'' + user + '\',\'' + type + '\',\'' + name + '\',\'' + value + '\')';
+        var stmt = 'INSERT INTO design (user, type, name, value) VALUES (?, ?, ?, ?)';
 //        console.log('SERVER:', 'stmt=', stmt);
         try {
-          const [rows] = await db.execute(stmt);
+          const [rows] = await db.execute(stmt, [user, type, name, value]);
 //          console.log('SERVER: After INSERT', 'rows=', rows);
           value = {};
 //          console.log('SERVER: After INSERT', 'value=', value);
@@ -532,35 +521,25 @@ app.put('/api/v1/designtypes/:type/designs/:name', authenticationRequired, async
   var user = req.uid;
   var type = req.body?.type;
   var name = req.params['name'];
-  name = name.replace(/[']/ig, "''"); // replace one single quote with an two single quotes throughout
 //  console.log('SERVER: In PUT /api/v1/designtypes/' + type + '/designs/' + name, 'user=', user);
   if (req.uid === "null" || req.body === undefined || req.body.length === 0 || req.body.type === undefined || req.body.type !== req.params['type']) {
     sendMessage(res, '', '', null, 400);
   } else {
     delete req.body.type; // Do not save the type in the blob
     value = JSON.stringify(req.body); // Convert blob to string
-    var stmt = 'SELECT COUNT(*) AS count FROM design WHERE user = \'' + user + '\' AND type = \'' + type + '\' AND name = \'' + name + '\'';
+    var stmt = 'SELECT COUNT(*) AS count FROM design WHERE user = ? AND type = ? AND name = ?';
 //    console.log('SERVER:', 'stmt=', stmt);
     try {
-      const [rows] = await db.execute(stmt);
+      const [rows] = await db.execute(stmt, [user, type, name]);
 //      console.log('SERVER: After SELECT', 'rows=', rows);
 //      console.log('SERVER: In PUT /api/v1/designs/' + name, 'type=', type, 'value=', value);
       if (rows[0].count === 0) {
         sendMessage(res, '', '', null, 404);
       } else {
-        value = value.replace(/[']/ig, "''") // replace one single quote with an two single quotes throughout
-          .replace(/\\n/g, "\\\\n")
-          .replace(/\\'/g, "\\\\'")
-          .replace(/\\"/g, '\\\\"')
-          .replace(/\\&/g, "\\\\&")
-          .replace(/\\r/g, "\\\\r")
-          .replace(/\\t/g, "\\\\t")
-          .replace(/\\b/g, "\\\\b")
-          .replace(/\\f/g, "\\\\f");
-        var stmt = 'UPDATE design SET value = \'' + value + '\' WHERE user = \'' + user + '\' AND type = \'' + type + '\' AND name = \'' + name + '\'';
+        var stmt = 'UPDATE design SET value = ? WHERE user = ? AND type = ? AND name = ?';
 //        console.log('SERVER:', 'stmt=', stmt);
         try {
-          const [rows] = await db.execute(stmt);
+          const [rows] = await db.execute(stmt, [value, user, type, name]);
 //          console.log('SERVER: After UPDATE', 'rows=', rows);
           value = {};
 //          console.log('SERVER: After UPDATE', 'value=', value);
@@ -583,23 +562,22 @@ app.delete('/api/v1/designtypes/:type/designs/:name', authenticationRequired, as
   var user = req.uid;
   var type = req.params['type'];
   var name = req.params['name'];
-  name = name.replace(/[']/ig, "''"); // replace one single quote with an two single quotes throughout
 //  console.log('SERVER: In DELETE /api/v1/designtypes/' + type + '/designs/' + name, 'user=', user);
   if (req.uid === "null") {
     sendMessage(res, '', '', null, 400);
   } else {
-    var stmt = 'SELECT COUNT(*) AS count FROM design WHERE user = \'' + user + '\' AND type = \'' + type + '\' AND name = \'' + name + '\'';
+    var stmt = 'SELECT COUNT(*) AS count FROM design WHERE user = ? AND type = ? AND name = ?';
 //    console.log('SERVER:', 'stmt=', stmt);
     try {
-      const [rows] = await db.execute(stmt);
+      const [rows] = await db.execute(stmt, [user, type, name]);
 //      console.log('SERVER: After SELECT', 'rows=', rows);
       if (rows[0].count === 0) {
         sendMessage(res, '', '', null, 404);
       } else {
-        var stmt = 'DELETE FROM design WHERE user = \'' + user + '\' AND type = \'' + type + '\' AND name = \'' + name + '\'';
+        var stmt = 'DELETE FROM design WHERE user = ? AND type = ? AND name = ?';
 //        console.log('SERVER:', 'stmt=', stmt);
         try {
-          const [rows] = await db.execute(stmt);
+          const [rows] = await db.execute(stmt, [user, type, name]);
 //          console.log('SERVER: After DELETE', 'rows=', rows);
           value = {};
 //          console.log('SERVER: After DELETE', 'value=', value);
@@ -620,22 +598,14 @@ app.delete('/api/v1/designtypes/:type/designs/:name', authenticationRequired, as
 app.post('/api/v1/usage_log', async (req, res) => {
   if (!db) return res.status(503).json({ error: 'Database disabled' });
 //  console.log('@@@/api/v1/usage_log@@@',JSON.stringify(req.session));
-  var ip_address;
-  var note;
-  ip_address = req.headers['x-forwarded-for'] || req.connection.remoteAddress;
-//  console.log('SERVER: In POST /api/v1/usage_log', 'ip_address=' + ip_address + ' note=', note);
-  note = JSON.stringify(req.body); // Convert blob to string
-  note = note.replace(/[']/ig, "''"); // replace one single quote with an two single quotes throughout
-  var action = req.body.action !== undefined ? req.body.action.replace(/[']/ig, "''") : '';
-  var event_value = req.body.note.event_value !== undefined ? req.body.note.event_value : 0;
-  var event_datetime = req.body.note.event_datetime !== undefined ? 'STR_TO_DATE(\'' + req.body.note.event_datetime + '\',"%Y-%m-%dT%H:%i:%s.%fZ")' : '\'\'';
-  var event_label = req.body.note.event_label !== undefined ? req.body.note.event_label.replace(/[']/ig, "''") : '';
-//  console.log('action=', action, 'event_value=', event_value, 'event_datetime=', event_datetime, 'event_label=', event_label)
-  var stmt = 'INSERT INTO usage_log (ip_address, note, action, event_value, event_datetime, event_label) VALUES (\'' + ip_address + '\',\'' + note + '\',\'' + action + '\',' + event_value + ',' + event_datetime + ',\'' + event_label + '\')';
-//  console.log('SERVER:', 'stmt=', stmt);
+  const ipAddress = req.headers['x-forwarded-for'] || req.socket.remoteAddress;
+  const body = req.body ?? {};
+  const { action = '', note } = body;
+  const { event_value = 0, event_datetime = null, event_label = '' } = note ?? {};
+  const stmt = `INSERT INTO usage_log (ip_address, note, action, event_value, event_datetime, event_label)
+    VALUES (?, ?, ?, ?, STR_TO_DATE(?, '%Y-%m-%dT%H:%i:%s.%fZ'), ?)`;
   try {
-    const [rows] = await db.execute(stmt);
-//    console.log('SERVER: After INSERT', 'rows=', rows);
+    await db.execute(stmt, [ipAddress, JSON.stringify(body), action, event_value, event_datetime, event_label]);
     var value = {};
 //    console.log('SERVER: After INSERT', 'value=', value);
     sendMessage(res, value, '', null, 200);

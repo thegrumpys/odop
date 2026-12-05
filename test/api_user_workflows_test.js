@@ -24,7 +24,7 @@ describe('Release user workflows', function () {
   const ownerToken = prefix + '-owner';
   const otherToken = prefix + '-other';
   const password = 'ReleaseTest123';
-  const name = prefix + " designer's spring";
+  const name = prefix + " O'Brien\\µ";
   const designUrl = '/api/v1/designtypes/Spring%2FCompression/designs/' + encodeURIComponent(name);
   const mailer = Object.getPrototypeOf(nodemailer.createTransport({ jsonTransport: true }));
   const sendMail = mailer.sendMail;
@@ -139,9 +139,14 @@ describe('Release user workflows', function () {
 
   it('saves, lists, reopens, updates and deletes a complete design without losing fields', async () => {
     const original = model();
-    original.labels = [{ name: 'COMMENT', value: "Designer's spring\nSecond line with metric µ and quotes \"test\"" }];
+    original.labels = [{ name: 'COMMENT', value: "Designer's spring\nMetric µ, quotes \"test\", and path C:\\models" }];
     let res = await auth(http().post(designUrl)).send(original);
     expect(res).to.have.status(200);
+    res = await auth(http().post(designUrl)).send(original);
+    expect(res).to.have.status(400);
+    res = await auth(http().get('/api/v1/designtypes'));
+    expect(res).to.have.status(200);
+    expect(res.body).to.include(original.type);
     res = await auth(http().get('/api/v1/designtypes/Spring%2FCompression/designs'));
     expect(res).to.have.status(200);
     expect(res.body).to.deep.include({ user: ownerToken, name });
@@ -149,6 +154,7 @@ describe('Release user workflows', function () {
     expect(res).to.have.status(200);
     expect(res.body).to.deep.equal(original);
     const updated = model();
+    updated.labels = [{ name: 'COMMENT', value: "Engineer's update\tPath C:\\designs and metric µ" }];
     updated.symbol_table.find((entry) => entry.name === 'Wire_Dia').value = 0.125;
     res = await auth(http().put(designUrl)).send(updated);
     expect(res).to.have.status(200);
