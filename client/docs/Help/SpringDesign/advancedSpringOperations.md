@@ -6,10 +6,10 @@ for designing coil springs in ODOP:Spring.
 ___
 
 ### On This Page:   
- - [Design to Stress](/docs\Help/SpringDesign/advancedSpringOperations.html#DesignToStress)  
- - [Material Property Calculation Method](/docs\Help/SpringDesign/advancedSpringOperations.html#Prop_Calc_Method)  
- - [Hot Wound](/docs\Help/SpringDesign/advancedSpringOperations.html#HotWound)  
- - [Standard Wire Sizes](/docs\Help/SpringDesign/advancedSpringOperations.html#StdWireSize)  
+ - [Design to Stress](/docs/Help/SpringDesign/advancedSpringOperations.html#DesignToStress)  
+ - [Material Property Calculation Method](/docs/Help/SpringDesign/advancedSpringOperations.html#Prop_Calc_Method)  
+ - [Hot Wound](/docs/Help/SpringDesign/advancedSpringOperations.html#HotWound)  
+ - [Standard Wire Sizes](/docs/Help/SpringDesign/advancedSpringOperations.html#StdWireSize)  
 
 &nbsp;
 ___

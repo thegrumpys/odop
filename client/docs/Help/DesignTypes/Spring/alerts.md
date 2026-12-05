@@ -131,7 +131,7 @@ will be provided once the code implementation is complete.}
 
 
 See also: 
- - [Auto Fix, Auto Search](/docs/Help/autoFixSearchStdSize.html#AutoStdSize)  
+ - [Auto Fix, Auto Search](/docs/Help/autoFixSearchStdSize.html)
 <!---  - [Auto Fix, Auto Search, Auto Standard Size](/docs/Help/autoFixSearchStdSize.html#AutoStdSize)   --> 
  - [Select Size and Select Catalog](/docs/Help/SpringDesign/selectSizeCatalog.html)  
 

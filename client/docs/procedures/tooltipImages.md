@@ -53,8 +53,8 @@ Place the images in: `/public/designtypes/Spring/<type>/tooltips/`
 * import the images to github in the same location as the tooltip images 
 
 ### Example images  (large)
-![Compression - Open](/designtypes/Spring/Compression/tooltips/C_SpringOpenEnd_lg.png "Compression - Open")  
-![Compression - Closed & Ground](/designtypes/Spring/Compression/tooltips/C_SpringClosedGndEnd_lg.png "Compression - Closed & Ground")  
+![Compression - Open](/designtypes/Spring/Compression/tooltips/C_SpringOpenOblique_lg.png "Compression - Open")  
+![Compression - Closed & Ground](/designtypes/Spring/Compression/tooltips/C_SpringClsdGndOblique_lg.png "Compression - Closed & Ground")  
 
 &nbsp; 
 
