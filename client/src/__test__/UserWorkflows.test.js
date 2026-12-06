@@ -131,7 +131,8 @@ function symbol(name) {
 }
 
 beforeEach(async () => {
-  jest.useFakeTimers('legacy');
+  // Let React's act() await check run on the native microtask queue.
+  jest.useFakeTimers({ doNotFake: ['queueMicrotask'] });
   jest.clearAllMocks();
   localStorage.clear();
   window.history.replaceState({}, '', '/');
