@@ -3,7 +3,7 @@ import { initialState } from './initialState';
 import { initialSystemControls } from '../../../initialSystemControls';
 import { CONSTRAINED, FIXED } from '../../../store/actionTypes';
 
-export function migrate(design) {
+export function migrate(design, notify = displayMessage) {
     /*
      * When doing a migration also update client's initialState and set its version to the new one.
      * Also update load.sql and set its version to the new one.
@@ -278,7 +278,7 @@ export function migrate(design) {
         design.symbol_table[57].validmin = -Number.MAX_VALUE; // slope_term
         design.symbol_table[58].validmin = -Number.MAX_VALUE; // tensile_010
         migrated_design.version = '8'; // last thing... set the migrated model version
-        displayMessage(
+        notify(
             "The new Alert Facility may highlight previously unrecognized issues saved with earlier designs. Enter \"Alerts\" in Help Lookup and/or contact technical support.",
             'info');
     case '8':
@@ -319,7 +319,7 @@ export function migrate(design) {
           design.symbol_table[37].value -= 4;
         }
         if (design.symbol_table[30].value === 1) { // If Prop_Calc_Method is 1
-          displayMessage(
+          notify(
               "Default values in the internal materials table have changed to allow higher stresses in torsion springs. If your previously \"FEASIBLE\" design is now \"NOT FEASIBLE\", use the Help button below for more information.",
               'info', '', '/docs/Help/DesignTypes/Spring/Torsion/description.html#t_allowableStressUpdate');
         }
@@ -349,14 +349,14 @@ export function migrate(design) {
         break; // Do not copy this break
     default: // Unknown
         console.error('Unknown model version:\''+design.version+'\'. Using builtin initial state instead.'); // Needed for restore autosave
-        displayMessage('Unknown model version:\''+design.version+'\'. Using builtin initial state instead.');
+        notify('Unknown model version:\''+design.version+'\'. Using builtin initial state instead.');
         migrated_design = Object.assign({}, initialState, { system_controls: initialSystemControls }); // Merge initialState and initialSystemControls
         return migrated_design;
     }
     migrated_design.system_controls ??= {};
     migrated_design.system_controls.enable_auto_std_size ??= initialSystemControls.enable_auto_std_size;
     if (previous_version !== migrated_design.version) {
-        displayMessage("Migrated design from version " + previous_version + " to version " + migrated_design.version,'info');
+        notify("Migrated design from version " + previous_version + " to version " + migrated_design.version,'info');
     }
 //    console.log('migrate migrated_design.version=',migrated_design.version);
     /* eslint-enable */

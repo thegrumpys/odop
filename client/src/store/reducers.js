@@ -1292,7 +1292,8 @@ export default function reducers(state = {}, action) {
         var { migrate } = require('../designtypes/' + result.model.type + '/migrate.js'); // Dynamically load migrate
         result = Object.assign({}, result, {
           ...result,
-          model: migrate(result.model),
+          // Migration notifications dispatch actions, which is unsafe inside a reducer.
+          model: migrate(result.model, () => {}),
         });
 //        console.log('reducers.RESTORE_AUTO_SAVE result2=',result);
 //          console.log('reducers.RESTORE_AUTO_SAVE action.payload.name=',action.payload.name,'state=',state);

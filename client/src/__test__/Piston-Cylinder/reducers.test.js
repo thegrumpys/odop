@@ -693,7 +693,9 @@ it('reducers restore auto save', () => {
 
 it('reducers restore old auto save', () => {
     // initialStateOld has no state.jsontype, has no state.units, and has state.name
-    var state = Object.assign({}, initialStateOld, { system_controls: initialSystemControls }); // Merge initialState and initialSystemControls
+    const oldSystemControls = { ...initialSystemControls };
+    delete oldSystemControls.enable_auto_std_size;
+    var state = Object.assign({}, initialStateOld, { system_controls: oldSystemControls });
     store.dispatch(inject({"user": "USERID0123456789", name: "initialState", model: state}));
 
     // Create an old format autosave file and verify it was created
@@ -709,12 +711,16 @@ it('reducers restore old auto save', () => {
     expect(design.user).toEqual("USERIDABCDEFGHIK");
     expect(design.name).toEqual("test");
     expect(design.model.type).toEqual("Spring/Compression");
+    const messageSlice = design.messageSlice;
 
     store.dispatch(restoreAutoSave());
 
     var design = store.getState(); // after
 //    console.log('reducers.test.reducers."restore old auto save design"=',design);
     expect(design.model.type).toEqual("Piston-Cylinder");
+    expect(design.model.version).toEqual("9");
+    expect(design.model.system_controls.enable_auto_std_size).toBe(0);
+    expect(design.messageSlice).toBe(messageSlice);
     expect(design.name).toEqual("initialState");
     expect(design.model.symbol_table[sto.RADIUS].name).toEqual("RADIUS");
     expect(design.model.symbol_table[sto.RADIUS].value).toEqual(0.4);
