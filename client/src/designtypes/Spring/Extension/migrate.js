@@ -346,9 +346,11 @@ export function migrate(design) {
             delete design.symbol_table[34].format; // Delete format: 'table'
             design.symbol_table[34].value = 'User_Specified'; // Set Material_Type to User_Specified
         }
-        design.system_controls.enable_auto_std_size = 1; // Default to auto standard size on
         migrated_design.version = '10';
     case '10':
+        design.system_controls.enable_auto_std_size = 0; // Default to auto standard size on
+        migrated_design.version = '11';
+    case '11':
 
     //============BLOCK OF CODE TO REPLICATE============
     //     console.log('Convert from N to N+1');
@@ -364,6 +366,8 @@ export function migrate(design) {
         migrated_design = Object.assign({}, initialState, { system_controls: initialSystemControls }); // Merge initialState and initialSystemControls
         return migrated_design;
     }
+    migrated_design.system_controls ??= {};
+    migrated_design.system_controls.enable_auto_std_size ??= initialSystemControls.enable_auto_std_size;
     if (previous_version !== migrated_design.version) {
         displayMessage("Migrated design from version " + previous_version + " to version " + migrated_design.version,'info');
     }

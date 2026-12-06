@@ -1026,7 +1026,7 @@ export const initialState = {
         }
     ],
     "type": "Spring/Torsion",
-    "version": "11",
+    "version": "12",
     "result": {
         "objective_value": 0,
         "termination_condition": ""

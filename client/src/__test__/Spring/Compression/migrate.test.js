@@ -6,6 +6,7 @@ import { initialState } from '../../../designtypes/Spring/Compression/initialSta
 import { initialState as metricInitialState } from '../../../designtypes/Spring/Compression/initialState_metric_units';
 import { migrate } from '../../../designtypes/Spring/Compression/migrate';
 import * as o from '../../../designtypes/Spring/Compression/symbol_table_offsets';
+import { initialSystemControls } from '../../../initialSystemControls';
 
 const newSymbolNames = new Set([
   'End_Type_Method',
@@ -32,16 +33,18 @@ function version13Design(endType) {
   symbolTable[47].value = 'catalog-after-obsolete-entry';
   symbolTable[53].value = 530053;
 
+  const systemControls = { ...initialSystemControls };
+  delete systemControls.enable_auto_std_size;
   return Object.assign({},initialState,{
     version: '13',
-    symbol_table: symbolTable
+    symbol_table: symbolTable,
+    system_controls: systemControls
   });
 }
 
-function version14Design(endClosure, closedEndGeometry, transitionCoils) {
-  // Version 14 already contains the complete end-type model.
+function designWithEndType(version, endClosure, closedEndGeometry, transitionCoils) {
   var design = JSON.parse(JSON.stringify(initialState));
-  design.version = '14';
+  design.version = version;
   design.symbol_table[o.End_Closure].value = endClosure;
   design.symbol_table[o.Closed_End_Geometry].value = closedEndGeometry;
   design.symbol_table[o.Transition_Coils].value = transitionCoils;
@@ -59,7 +62,8 @@ describe.each([
   it('converts the complete end-type model', () => {
     var migrated = migrate(version13Design(oldEndType));
 
-    expect(migrated.version).toBe('14');
+    expect(migrated.version).toBe('15');
+    expect(migrated.system_controls.enable_auto_std_size).toBe(0);
     expect(migrated.symbol_table[o.End_Type_Method].value).toBe(1);
     expect(migrated.symbol_table[o.End_Type].value).toBe(endType);
     expect(migrated.symbol_table[o.End_Closure].value).toBe(endClosure);
@@ -100,17 +104,30 @@ it.each([
   ['open', 1, 0, 0.0],
   ['closed', 2, 1, 2.0],
   ['pigtail', 2, 4, 1.0]
-])('version 14 %s design is unchanged', (name, endClosure, closedEndGeometry, transitionCoils) => {
-  var design = version14Design(endClosure, closedEndGeometry, transitionCoils);
-  design.symbol_table[o.Weight].tooltip = 'Preserve version-14 tooltip';
+])('version 15 %s design is unchanged', (name, endClosure, closedEndGeometry, transitionCoils) => {
+  var design = designWithEndType('15', endClosure, closedEndGeometry, transitionCoils);
+  design.symbol_table[o.Weight].tooltip = 'Preserve version-15 tooltip';
+  design.system_controls = { ...initialSystemControls, enable_auto_std_size: 1 };
   var before = JSON.parse(JSON.stringify(design));
   var migrated = migrate(design);
 
   expect(migrated).toEqual(before);
 
-  expect(migrated.version).toBe('14');
+  expect(migrated.version).toBe('15');
   expect(migrated.symbol_table.map((element) => element.name)).toEqual(initialState.symbol_table.map((element) => element.name));
   expect(migrated.symbol_table[o.Transition_Coils].value).toBe(transitionCoils);
+});
+
+it('defaults Auto Standard Size to off when a version 14 design has no saved setting', () => {
+  const design = designWithEndType('14', 2, 1, 2.0);
+  design.system_controls = { enable_auto_search: 1 };
+  const migrated = migrate(design);
+
+  expect(migrated.version).toBe('15');
+  expect(migrated.system_controls).toEqual({
+    enable_auto_search: 1,
+    enable_auto_std_size: 0,
+  });
 });
 
 it('keeps US and metric initial-state end-type entries aligned', () => {

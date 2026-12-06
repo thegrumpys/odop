@@ -141,6 +141,9 @@ export function migrate(design) {
         design.system_controls.enable_auto_std_size = 1; // Default to auto standard size on
         migrated_design.version = '10';
     case '10':
+        design.system_controls.enable_auto_std_size = 0; // Default to auto standard size on
+        migrated_design.version = '11';
+    case '11':
 
     //============BLOCK OF CODE TO REPLICATE============
     //     console.log('Convert from N to N+1');

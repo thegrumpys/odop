@@ -131,6 +131,7 @@ test.each(types.flatMap(([type, macro]) => ['Startup', 'Startup_Metric'].map(nam
   await click('Open');
   const migrated = await exportModel(false, path.join(folder, 'Migrated_' + name + '.json'));
   expect(axios.get).toHaveBeenCalledWith(expect.stringContaining('/designs/' + name), expect.anything());
+  expect(migrated.system_controls.enable_auto_std_size).toBe(0);
   function sort(value) {
     if (Array.isArray(value)) return value.map(sort);
     if (value && typeof value === 'object') return Object.fromEntries(Object.keys(value).sort().map(key => [key, sort(value[key])]));

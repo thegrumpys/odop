@@ -323,7 +323,6 @@ export function migrate(design) {
               "Default values in the internal materials table have changed to allow higher stresses in torsion springs. If your previously \"FEASIBLE\" design is now \"NOT FEASIBLE\", use the Help button below for more information.",
               'info', '', '/docs/Help/DesignTypes/Spring/Torsion/description.html#t_allowableStressUpdate');
         }
-        design.system_controls.enable_auto_std_size = 1; // Default to auto standard size on
         migrated_design.version = '10';
     case '10':
         // console.log('Convert from 10 to 11');
@@ -336,6 +335,9 @@ export function migrate(design) {
         design.symbol_table[34].value = Number(design.symbol_table[34].value);  // Issue #878 done in branch #980
         migrated_design.version = '11';
     case '11':
+        design.system_controls.enable_auto_std_size = 0; // Default to auto standard size on
+        migrated_design.version = '12';
+    case '12':
 
     //============BLOCK OF CODE TO REPLICATE============
     //     console.log('Convert from N to N+1');
@@ -351,6 +353,8 @@ export function migrate(design) {
         migrated_design = Object.assign({}, initialState, { system_controls: initialSystemControls }); // Merge initialState and initialSystemControls
         return migrated_design;
     }
+    migrated_design.system_controls ??= {};
+    migrated_design.system_controls.enable_auto_std_size ??= initialSystemControls.enable_auto_std_size;
     if (previous_version !== migrated_design.version) {
         displayMessage("Migrated design from version " + previous_version + " to version " + migrated_design.version,'info');
     }
