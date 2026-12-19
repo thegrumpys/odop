@@ -210,6 +210,28 @@ test('Auto Standard Size controls share preferences across spring views and auto
   expect(wire().checked).toBe(false);
 });
 
+test('Alerts row labels show their help on keyboard focus', async () => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+
+  const alertsRow = div.querySelector('.card-header:has(#auto_std_size_wire)');
+  expect(alertsRow.querySelector('.fa-info-circle')).toBeNull();
+
+  for (const [name, tooltipId, content] of [
+    ['Alerts', 'alerts-help', 'messages produced in response to design changes'],
+    ['Auto Fix', 'auto-fix-help', 'enable_auto_fix'],
+    ['Auto Search', 'auto-search-help', 'enable_auto_search'],
+    ['Auto Standard Size', 'auto-standard-size-help', 'nearby standard wire diameters']
+  ]) {
+    const label = Array.from(alertsRow.querySelectorAll('[tabindex="0"]'))
+      .find((element) => element.textContent === name);
+    expect(label).toBeDefined();
+    act(() => label.focus());
+    await settle();
+    expect(document.getElementById(tooltipId)?.textContent).toContain(content);
+  }
+});
+
 test('editing recalculates dependent values; Fix/Free and MAX constraints affect controls', async () => {
   await renderApp();
   await input('#nvuriv_value_PRESSURE', '600');

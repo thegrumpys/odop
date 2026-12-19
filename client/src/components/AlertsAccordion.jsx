@@ -125,7 +125,21 @@ export default function AlertsAccordion() {
         <Card style={{ backgroundColor: '#eeeeee' }}>
           <Card.Header className="d-flex flex-wrap gap-2 align-items-center">
             <InputGroup as="span" className="w-auto">
-              <InputGroup.Text>Alerts</InputGroup.Text>
+              <OverlayTrigger placement="bottom" overlay={
+                <Tooltip id="alerts-help" className="tooltip-lg">
+                  <p>ALERTS are messages produced in response to design changes.</p>
+                  <p>Severity:</p>
+                  <ul>
+                    <li><b>Err</b> - Error alerts indicate a value outside its validity range.</li>
+                    <li><b>Warn</b> - Warning alerts are produced if the relationship between two values is incorrect.</li>
+                    <li><b>Notice</b> - Notice alerts summarize violated minimum or maximum constraints.</li>
+                    <li><b>Info</b> - Informational alerts highlight other general conditions.</li>
+                  </ul>
+                  <p>A red "badge" on each Alert button indicates the total number of alerts of this type.
+                    Close the Alerts panel by a second click on the same Alerts button.</p>
+                </Tooltip>}>
+                <InputGroup.Text tabIndex={0}>Alerts</InputGroup.Text>
+              </OverlayTrigger>
               <ButtonGroup>
                 <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={level}
                   onClick={() => dispatch(setLevel(level))}>
@@ -148,46 +162,24 @@ export default function AlertsAccordion() {
                   {INFO}&nbsp;{info_alerts.length > 0 ? <Badge bg="danger">{info_alerts.length}</Badge> : ''}
                 </ContextAwareToggle>
               </ButtonGroup>
-              <OverlayTrigger placement="bottom" overlay={
-                <Tooltip className="tooltip-lg">
-                  <p>ALERTS are messages produced in response to design changes.</p>
-                  <p>Severity:</p>
-                  <ul>
-                    <li><b>Err</b> - Error alerts indicate a value outside its validity range.</li>
-                    <li><b>Warn</b> - Warning alerts are produced if the relationship between two values is incorrect.</li>
-                    <li><b>Notice</b> - Notice alerts summarize violated minimum or maximum constraints.</li>
-                    <li><b>Info</b> - Informational alerts highlight other general conditions.</li>
-                  </ul>
-                  <p>A red "badge" on each Alert button indicates the total number of alerts of this type.
-                    Close the Alerts panel by a second click on the same Alerts button.</p>
-                </Tooltip>}>
-                <span className="d-inline-flex align-items-center text-primary px-2">
-                  <i className="fas fa-info-circle position-static" aria-hidden="true"></i>
-                </span>
-              </OverlayTrigger>
             </InputGroup>
 
             <div className="d-flex flex-wrap gap-2 ms-auto">
               <InputGroup as="span" className="w-auto">
-                <InputGroup.Text>Auto Fix</InputGroup.Text>
-                <InputGroup.Checkbox id="auto_fix" aria-label="Checkbox for enabling Auto Fix" onChange={onAutoFixToggle} checked={model_enable_auto_fix} />
                 <OverlayTrigger placement="bottom" overlay={
-                  <Tooltip className="tooltip-lg">
+                  <Tooltip id="auto-fix-help" className="tooltip-lg">
                     <p>When checked, sets "Fixed" status of Independent Variables whose values are changed by user input.</p>
                     <p>Applies only to future value changes. Does not affect any existing variables already in "Fixed" status.</p>
                     <p>The behavior is the same as the File : Preferences enable_auto_fix value.</p>
                   </Tooltip>}>
-                  <span className="d-inline-flex align-items-center text-primary px-2">
-                    <i className="fas fa-info-circle position-static" aria-hidden="true"></i>
-                  </span>
+                  <InputGroup.Text tabIndex={0}>Auto Fix</InputGroup.Text>
                 </OverlayTrigger>
+                <InputGroup.Checkbox id="auto_fix" aria-label="Checkbox for enabling Auto Fix" onChange={onAutoFixToggle} checked={model_enable_auto_fix} />
               </InputGroup>
 
               <InputGroup as="span" className="w-auto">
-                <InputGroup.Text>Auto Search</InputGroup.Text>
-                <InputGroup.Checkbox id="auto_search" aria-label="Checkbox for enabling Auto Search" onChange={onAutoSearchToggle} checked={model_enable_auto_search} />
                 <OverlayTrigger placement="bottom" overlay={
-                  <Tooltip className="tooltip-lg">
+                  <Tooltip id="auto-search-help" className="tooltip-lg">
                   <p>When checked, a Search is automatically triggered when the the user changes a value, the current design is not feasible and the user:</p>
                   <ul>
                     <li>pushes the "Enter" key <br/> or</li>
@@ -199,28 +191,24 @@ export default function AlertsAccordion() {
                        Action : Search (solve) menu entry is invoked.</p>
                     <p>The behavior is the same as the File : Preferences enable_auto_search value.</p>
                   </Tooltip>}>
-                  <span className="d-inline-flex align-items-center text-primary px-2">
-                    <i className="fas fa-info-circle position-static" aria-hidden="true"></i>
-                  </span>
+                  <InputGroup.Text tabIndex={0}>Auto Search</InputGroup.Text>
                 </OverlayTrigger>
+                <InputGroup.Checkbox id="auto_search" aria-label="Checkbox for enabling Auto Search" onChange={onAutoSearchToggle} checked={model_enable_auto_search} />
               </InputGroup>
 
               {isSpring && (
                 <InputGroup as="span" className="w-auto" role="group" aria-label="Auto Standard Size">
-                  <InputGroup.Text>Auto Standard Size</InputGroup.Text>
-                  <InputGroup.Text as="label" htmlFor="auto_std_size_wire">Wire_Dia</InputGroup.Text>
-                  <InputGroup.Checkbox id="auto_std_size_wire"
-                    checked={Boolean(model_system_controls.enable_auto_std_size)} disabled={!usesStandardMaterial}
-                    onChange={onAutoStandardSizeToggle} />
                   <OverlayTrigger placement="bottom" overlay={
                     <Tooltip id="auto-standard-size-help" className="tooltip-lg">
                       When checked, ODOP tries nearby standard wire diameters after a feasible Search
                       if Wire_Dia is Free and the design uses a size table associated with the selected material.
                     </Tooltip>}>
-                    <span className="d-inline-flex align-items-center text-primary px-2" tabIndex={0} aria-label="Auto Standard Size help">
-                      <i className="fas fa-info-circle position-static" aria-hidden="true"></i>
-                    </span>
+                    <InputGroup.Text tabIndex={0}>Auto Standard Size</InputGroup.Text>
                   </OverlayTrigger>
+                  <InputGroup.Text as="label" htmlFor="auto_std_size_wire">Wire_Dia</InputGroup.Text>
+                  <InputGroup.Checkbox id="auto_std_size_wire"
+                    checked={Boolean(model_system_controls.enable_auto_std_size)} disabled={!usesStandardMaterial}
+                    onChange={onAutoStandardSizeToggle} />
                 </InputGroup>
               )}
             </div>
