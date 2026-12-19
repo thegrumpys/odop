@@ -19,7 +19,9 @@
     "coverage": "nyc --reporter=html node_modules/mocha/bin/_mocha --require ./test/setup.js --timeout 10000",
     "showcoverage": "open coverage/index.html",
     "harp-compile": "cd client && harp docs public/docs && cd .. && node ./scripts/build_index.js client/public/docs",
-    "harp-server": "cd client && harp . --port 8080"
+    "harp-server": "cd client && harp . --port 8080",
+    "mcp:stdio": "node scripts/mcp.js",
+    "mcp:http": "node scripts/mcp_http.js"
   },
   "repository": {
     "type": "git",
@@ -43,18 +45,22 @@
     "nyc": "^18.0.0"
   },
   "dependencies": {
+    "@modelcontextprotocol/ext-apps": "^2.2.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "bcrypt": "^6.0.0",
     "body-parser": "^2.3.0",
     "cors": "^2.8.6",
     "csv-parser": "^3.2.1",
     "dotenv": "^18.0.7",
+    "esbuild": "0.28.1",
     "express": "^5.3.0",
     "express-mysql-session": "^3.0.3",
     "express-session": "^1.19.0",
     "lunr": "^2.3.9",
     "mysql2": "^3.24.5",
     "node-mysql": "^0.4.2",
-    "nodemailer": "^10.1.0"
+    "nodemailer": "^10.1.0",
+    "zod": "^4.6.7"
   },
   "allowScripts": {
     "bcrypt@6.0.0": true,

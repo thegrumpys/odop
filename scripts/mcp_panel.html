@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ODOP design</title>
+<style>
+:root{color-scheme:light dark;font:14px system-ui;--line:light-dark(#d6dfe2,#47565e);--accent:light-dark(#086859,#67ddc8)}
+[hidden]{display:none}body{margin:14px}h2{font-size:18px;margin:0}header,nav,form,section{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin-bottom:10px}
+header{justify-content:space-between}button,select,input{font:inherit;border:1px solid var(--line);border-radius:7px;padding:7px;background:Canvas;color:CanvasText}
+button{cursor:pointer;color:var(--accent);font-weight:600}button:disabled{opacity:.5;cursor:default}
+button.primary{background:var(--accent);color:Canvas}input{width:9em}
+#grid{max-height:360px;overflow:auto;border:1px solid var(--line);border-radius:9px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+td,th{padding:6px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line)}
+td:first-child,th:first-child{text-align:left}th{position:sticky;top:0;background:Canvas}
+tr.selected{background:color-mix(in srgb,var(--accent) 13%,transparent)}
+td button{padding:0;border:none;background:none}p{overflow-wrap:anywhere}#error{color:light-dark(#a12519,#ffa790)}
+</style></head>
+<body>
+<header><h2 id="title">ODOP design</h2><strong id="status"></strong></header>
+<p id="termination"></p>
+<main inert>
+<nav><button id="undo">Undo</button><button class="primary" id="search">Search</button><select id="variable" aria-label="Variable"></select></nav>
+<form id="edit">
+<select id="action" aria-label="Operation">
+<option value="set">Set value</option><option value="fix">Fix</option><option value="free">Free</option>
+<option value="min">Set minimum</option><option value="max">Set maximum</option>
+<option value="clearMin">Clear minimum</option><option value="clearMax">Clear maximum</option>
+<option value="seekMin">Seek minimum</option><option value="seekMax">Seek maximum</option>
+</select>
+<input id="value" aria-label="Value" type="number" step="any"><button class="primary">Apply</button>
+</form>
+<details><summary>Trade constraints</summary>
+<p>Choose Set minimum or Set maximum above. Enter a level and add it to a trial. Add more bounds or start another trial, then compare Search results.</p>
+<section><button id="add">Add bound</button><button id="next">Next trial</button><button id="compare">Compare</button><button id="reset">Clear trials</button></section>
+<div id="trials"></div></details>
+<p id="error" role="alert"></p>
+<div id="grid"><table><thead><tr><th>Variable</th><th>Value</th><th>Units</th><th>Min</th><th>Max</th><th>Violation</th></tr></thead><tbody></tbody></table></div>
+</main><!--panel--></body></html>
