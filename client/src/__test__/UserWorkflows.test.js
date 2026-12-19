@@ -387,6 +387,24 @@ test('direct account URL survives remount and a regular user cannot open admin p
   expect(div.querySelector('input[type="email"]')).toBeNull();
 });
 
+test('reloading User Manager after session expiration offers sign-in', async () => {
+  window.history.replaceState({}, '', '/admin/user-manager');
+  axios.get.mockResolvedValueOnce({ data: { authState: { ...account, isAdmin: true } } });
+  await renderApp();
+  expect(div.querySelector('h1').textContent).toBe('User Manager');
+
+  act(() => root.unmount());
+  root = createRoot(div);
+  signedIn = false;
+  await renderApp();
+  expect(window.location.pathname).toBe('/admin/user-manager');
+  expect(div.textContent).toContain('Sign in to access User Manager.');
+  expect(div.querySelector('h1')).toBeNull();
+  await click(div.querySelector('a[href="/login"]'));
+  expect(window.location.pathname).toBe('/login');
+  expect(div.textContent).toContain('Sign in to ODOP');
+});
+
 test('invalid credentials display an error and keep the user on the sign-in page', async () => {
   signedIn = false;
   window.history.replaceState({}, '', '/login');
