@@ -4,7 +4,7 @@ import { getAlertsBySeverity, ERR, WARN, NOTICE, INFO } from './Alerts';
 import { logUsage } from '../logUsage';
 import SymbolValue from './SymbolValue';
 import Value from './Value';
-import { changeSystemControlsValue } from '../store/actions';
+import { changeSystemControlsValue, saveAutoSave } from '../store/actions';
 import { setActiveKey, setCaret, setLevel } from '../store/actions';
 import { useAccordionButton } from 'react-bootstrap/AccordionButton';
 import { useAuth } from './AuthProvider';
@@ -57,6 +57,9 @@ export default function AlertsAccordion() {
   const model_system_controls = useSelector((state) => state.model.system_controls);
   const model_enable_auto_fix = useSelector((state) => state.model.system_controls.enable_auto_fix);
   const model_enable_auto_search = useSelector((state) => state.model.system_controls.enable_auto_search);
+  const isSpring = useSelector((state) => state.model.type.startsWith('Spring/'));
+  const usesStandardMaterial = useSelector((state) =>
+    state.model.symbol_table.find((symbol) => symbol.name === 'Prop_Calc_Method')?.value === 1);
   const dispatch = useDispatch();
   const { authState } = useAuth();
 
@@ -97,6 +100,13 @@ export default function AlertsAccordion() {
     logUsage('event', 'AlertsAccordion', { event_label: 'AutoSearchToggle ' + label });
   }
 
+  const onAutoStandardSizeToggle = (event) => {
+    const checked = event.target.checked;
+    dispatch(changeSystemControlsValue({ enable_auto_std_size: Number(checked) }));
+    dispatch(saveAutoSave());
+    logUsage('event', 'AlertsAccordion', { event_label: 'AutoStandardSizeToggle ' + (checked ? 'enabled' : 'disabled') });
+  }
+
   var line = 1;
   var err_alerts;
   var warn_alerts;
@@ -113,8 +123,8 @@ export default function AlertsAccordion() {
     <>
       <ContextAwareAccordion>
         <Card style={{ backgroundColor: '#eeeeee' }}>
-          <Card.Header>
-            <InputGroup as="span">
+          <Card.Header className="d-flex flex-wrap gap-2 align-items-center">
+            <InputGroup as="span" className="w-auto">
               <InputGroup.Text>Alerts</InputGroup.Text>
               <ButtonGroup>
                 <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={level}
@@ -151,39 +161,69 @@ export default function AlertsAccordion() {
                   <p>A red "badge" on each Alert button indicates the total number of alerts of this type.
                     Close the Alerts panel by a second click on the same Alerts button.</p>
                 </Tooltip>}>
-                <span className="text-primary px-2 pt-2"><i className="fas fa-info-circle"></i></span>
+                <span className="d-inline-flex align-items-center text-primary px-2">
+                  <i className="fas fa-info-circle position-static" aria-hidden="true"></i>
+                </span>
               </OverlayTrigger>
-              
-              <InputGroup.Text className="ms-auto">Auto Fix</InputGroup.Text>
-              <InputGroup.Checkbox id="auto_fix" aria-label="Checkbox for enabling Auto Fix" onChange={onAutoFixToggle} checked={model_enable_auto_fix} />
-              <OverlayTrigger placement="bottom" overlay={
-                <Tooltip className="tooltip-lg">
-                  <p>When checked, sets "Fixed" status of Independent Variables whose values are changed by user input.</p>
-                  <p>Applies only to future value changes. Does not affect any existing variables already in "Fixed" status.</p>
-                  <p>The behavior is the same as the File : Preferences enable_auto_fix value.</p>
-                </Tooltip>}>
-                <span className="text-primary px-2 py-2 pt-2 pe-5"><i className="fas fa-info-circle"></i></span>
-              </OverlayTrigger>
+            </InputGroup>
 
-              <InputGroup.Text>Auto Search</InputGroup.Text>
-              <InputGroup.Checkbox id="auto_search" aria-label="Checkbox for enabling Auto Search" onChange={onAutoSearchToggle} checked={model_enable_auto_search} />
-              <OverlayTrigger placement="bottom" overlay={
-                <Tooltip className="tooltip-lg">
-                <p>When checked, a Search is automatically triggered when the the user changes a value, the current design is not feasible and the user:</p>
-                <ul>
-                  <li>pushes the "Enter" key <br/> or</li>
-                  <li>pushes the "Tab" key <br/> or</li>
-                  <li>clicks out of the field containing the changed value</li>
-                </ul>
-                  <p>Enter <i>AutoSearch</i> in Help lookup (above) for more detail.</p>
-                  <p>When unchecked, the Search feature executes only when a Search (solve) button is pushed or the
-                     Action : Search (solve) menu entry is invoked.</p>
-                  <p>The behavior is the same as the File : Preferences enable_auto_search value.</p>
-                </Tooltip>}>
-                <span className="text-primary px-2 py-2 pt-2"><i className="fas fa-info-circle"></i></span>
-              </OverlayTrigger>
-
+            <div className="d-flex flex-wrap gap-2 ms-auto">
+              <InputGroup as="span" className="w-auto">
+                <InputGroup.Text>Auto Fix</InputGroup.Text>
+                <InputGroup.Checkbox id="auto_fix" aria-label="Checkbox for enabling Auto Fix" onChange={onAutoFixToggle} checked={model_enable_auto_fix} />
+                <OverlayTrigger placement="bottom" overlay={
+                  <Tooltip className="tooltip-lg">
+                    <p>When checked, sets "Fixed" status of Independent Variables whose values are changed by user input.</p>
+                    <p>Applies only to future value changes. Does not affect any existing variables already in "Fixed" status.</p>
+                    <p>The behavior is the same as the File : Preferences enable_auto_fix value.</p>
+                  </Tooltip>}>
+                  <span className="d-inline-flex align-items-center text-primary px-2">
+                    <i className="fas fa-info-circle position-static" aria-hidden="true"></i>
+                  </span>
+                </OverlayTrigger>
               </InputGroup>
+
+              <InputGroup as="span" className="w-auto">
+                <InputGroup.Text>Auto Search</InputGroup.Text>
+                <InputGroup.Checkbox id="auto_search" aria-label="Checkbox for enabling Auto Search" onChange={onAutoSearchToggle} checked={model_enable_auto_search} />
+                <OverlayTrigger placement="bottom" overlay={
+                  <Tooltip className="tooltip-lg">
+                  <p>When checked, a Search is automatically triggered when the the user changes a value, the current design is not feasible and the user:</p>
+                  <ul>
+                    <li>pushes the "Enter" key <br/> or</li>
+                    <li>pushes the "Tab" key <br/> or</li>
+                    <li>clicks out of the field containing the changed value</li>
+                  </ul>
+                    <p>Enter <i>AutoSearch</i> in Help lookup (above) for more detail.</p>
+                    <p>When unchecked, the Search feature executes only when a Search (solve) button is pushed or the
+                       Action : Search (solve) menu entry is invoked.</p>
+                    <p>The behavior is the same as the File : Preferences enable_auto_search value.</p>
+                  </Tooltip>}>
+                  <span className="d-inline-flex align-items-center text-primary px-2">
+                    <i className="fas fa-info-circle position-static" aria-hidden="true"></i>
+                  </span>
+                </OverlayTrigger>
+              </InputGroup>
+
+              {isSpring && (
+                <InputGroup as="span" className="w-auto" role="group" aria-label="Auto Standard Size">
+                  <InputGroup.Text>Auto Standard Size</InputGroup.Text>
+                  <InputGroup.Text as="label" htmlFor="auto_std_size_wire">Wire_Dia</InputGroup.Text>
+                  <InputGroup.Checkbox id="auto_std_size_wire"
+                    checked={Boolean(model_system_controls.enable_auto_std_size)} disabled={!usesStandardMaterial}
+                    onChange={onAutoStandardSizeToggle} />
+                  <OverlayTrigger placement="bottom" overlay={
+                    <Tooltip id="auto-standard-size-help" className="tooltip-lg">
+                      When checked, ODOP tries nearby standard wire diameters after a feasible Search
+                      if Wire_Dia is Free and the design uses a size table associated with the selected material.
+                    </Tooltip>}>
+                    <span className="d-inline-flex align-items-center text-primary px-2" tabIndex={0} aria-label="Auto Standard Size help">
+                      <i className="fas fa-info-circle position-static" aria-hidden="true"></i>
+                    </span>
+                  </OverlayTrigger>
+                </InputGroup>
+              )}
+            </div>
           </Card.Header>
           {(level === ERR && (err_alerts.length > 0)) ||
             (level === WARN && (err_alerts.length > 0 || warn_alerts.length > 0)) ||

@@ -187,6 +187,29 @@ test.each(['Spring/Compression', 'Spring/Extension', 'Spring/Torsion'])(
   }
 );
 
+test('Auto Standard Size controls share preferences across spring views and autosave', async () => {
+  await renderApp();
+  const sizeGroup = () => div.querySelector('[aria-label="Auto Standard Size"]');
+  expect(sizeGroup()).toBeNull();
+
+  await newDesign('Spring/Compression');
+  const wire = () => sizeGroup().querySelector('#auto_std_size_wire');
+  expect(wire().checked).toBe(false);
+  expect(sizeGroup().querySelectorAll('input[type="checkbox"]')).toHaveLength(1);
+  await click(wire().labels[0]);
+  expect(wire().checked).toBe(true);
+
+  await menu('View', 'Calculator');
+  expect(wire().checked).toBe(true);
+  expect(JSON.parse(localStorage.getItem('autosave')).model.system_controls.enable_auto_std_size).toBe(1);
+
+  await menu('File', 'Preferences…');
+  expect(Number(document.getElementById('enable_auto_std_size').value)).toBe(1);
+  await input('#enable_auto_std_size', '0');
+  await click(button('Apply and Close', document.querySelector('.modal.show')));
+  expect(wire().checked).toBe(false);
+});
+
 test('editing recalculates dependent values; Fix/Free and MAX constraints affect controls', async () => {
   await renderApp();
   await input('#nvuriv_value_PRESSURE', '600');
