@@ -84,7 +84,8 @@ ___
 
 ## Auto Standard Size Feature
 When enabled for a specific Independent Variable, 
-the Auto Standard Size feature automatically allows searches with feasible outcomes to have a standard size. 
+Auto Standard Size automatically attempts to replace a feasible Search result with 
+a feasible design using a standard size. 
  - Searches without a feasible outcome will not get a standard size. 
  - The variable selected for standard size treatment must have an associated standard size table. 
 For example, in coil spring design, custom materials (Prop_Calc_Method = 2 or 3) do not have a standard size table 

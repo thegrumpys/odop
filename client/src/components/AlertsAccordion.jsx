@@ -200,8 +200,8 @@ export default function AlertsAccordion() {
                 <InputGroup as="span" className="w-auto" role="group" aria-label="Auto Standard Size">
                   <OverlayTrigger placement="bottom" overlay={
                     <Tooltip id="auto-standard-size-help" className="tooltip-lg">
-                      When checked, ODOP tries nearby standard wire diameters after a feasible Search
-                      if Wire_Dia is Free and the design uses a size table associated with the selected material.
+                      After a feasible Search, ODOP tries nearby standard wire diameters and adopts one if a feasible design is found. 
+                      Requires Wire_Dia to be Free and a standard-size table for the selected material.
                     </Tooltip>}>
                     <InputGroup.Text tabIndex={0}>Auto Standard Size</InputGroup.Text>
                   </OverlayTrigger>
