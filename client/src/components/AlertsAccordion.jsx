@@ -11,6 +11,9 @@ import { useAuth } from './AuthProvider';
 import { DISCRETE, MIN } from '../store/actionTypes';
 import { getDiscreteSizeSymbols, getStandardSizes } from '../designtypes/standardSizes';
 
+const headerLabelStyle = { backgroundColor: 'rgb(232, 232, 232)' };
+const alertButtonStyle = { '--bs-btn-bg': '#fff', '--bs-btn-disabled-bg': '#fff' };
+
 const ContextAwareAccordion = ({ children }) => {
   const activeKey = useSelector((state) => state.alertsSlice.activeKey);
   const level = useSelector((state) => state.alertsSlice.level);
@@ -41,12 +44,12 @@ const ContextAwareAccordion = ({ children }) => {
   );
 }
 
-function ContextAwareToggle({ children, variant, size, disabled, eventKey, onClick, active }) {
+function ContextAwareToggle({ children, variant, size, disabled, eventKey, onClick, active, style }) {
 //  console.log('AlertsAccordion - Mounting...','variant=',variant,'size=',size,'disabled=',disabled,'eventKey=',eventKey,'onClick=',onClick,'active=',active);
   const decoratedOnClick = useAccordionButton(eventKey, onClick);
 
   return (
-    <Button variant={variant} size={size} disabled={disabled} onClick={decoratedOnClick} active={active}>
+    <Button variant={variant} size={size} disabled={disabled} onClick={decoratedOnClick} active={active} style={style}>
       {children}
     </Button>
   );
@@ -142,26 +145,26 @@ export default function AlertsAccordion() {
                   <p>A red "badge" on each Alert button indicates the total number of alerts of this type.
                     Close the Alerts panel by a second click on the same Alerts button.</p>
                 </Tooltip>}>
-                <InputGroup.Text tabIndex={0}>Alerts</InputGroup.Text>
+                <InputGroup.Text tabIndex={0} className="fw-bold" style={headerLabelStyle}>Alerts</InputGroup.Text>
               </OverlayTrigger>
               <ButtonGroup>
-                <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={level}
+                <ContextAwareToggle variant="outline-primary" size="sm" style={alertButtonStyle} disabled={all_alerts.length === 0} eventKey={level}
                   onClick={() => dispatch(setLevel(level))}>
                   <span className="pb-3 pe-1"><i className={caret} /></span>
                 </ContextAwareToggle>
-                <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={ERR}
+                <ContextAwareToggle variant="outline-primary" size="sm" style={alertButtonStyle} disabled={all_alerts.length === 0} eventKey={ERR}
                   onClick={() => dispatch(setLevel(ERR))} active={level === ERR || level === WARN || level === NOTICE || level === INFO}>
                   {ERR}&nbsp;{err_alerts.length > 0 ? <Badge bg="danger">{err_alerts.length}</Badge> : ''}
                 </ContextAwareToggle>
-                <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={WARN}
+                <ContextAwareToggle variant="outline-primary" size="sm" style={alertButtonStyle} disabled={all_alerts.length === 0} eventKey={WARN}
                   onClick={() => dispatch(setLevel(WARN))} active={level === WARN || level === NOTICE || level === INFO}>
                   {WARN}&nbsp;{warn_alerts.length > 0 ? <Badge bg="danger">{warn_alerts.length}</Badge> : ''}
                 </ContextAwareToggle>
-                <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={NOTICE}
+                <ContextAwareToggle variant="outline-primary" size="sm" style={alertButtonStyle} disabled={all_alerts.length === 0} eventKey={NOTICE}
                   onClick={() => dispatch(setLevel(NOTICE))} active={level === NOTICE || level === INFO}>
                   {NOTICE}&nbsp;{notice_alerts.length > 0 ? <Badge bg="danger">{notice_alerts.length}</Badge> : ''}
                 </ContextAwareToggle>
-                <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={INFO}
+                <ContextAwareToggle variant="outline-primary" size="sm" style={alertButtonStyle} disabled={all_alerts.length === 0} eventKey={INFO}
                   onClick={() => dispatch(setLevel(INFO))} active={level === INFO}>
                   {INFO}&nbsp;{info_alerts.length > 0 ? <Badge bg="danger">{info_alerts.length}</Badge> : ''}
                 </ContextAwareToggle>
@@ -176,7 +179,7 @@ export default function AlertsAccordion() {
                     <p>Applies only to future value changes. Does not affect any existing variables already in "Fixed" status.</p>
                     <p>The behavior is the same as the File : Preferences enable_auto_fix value.</p>
                   </Tooltip>}>
-                  <InputGroup.Text tabIndex={0}>Auto Fix</InputGroup.Text>
+                  <InputGroup.Text tabIndex={0} className="fw-bold" style={headerLabelStyle}>Auto Fix</InputGroup.Text>
                 </OverlayTrigger>
                 <InputGroup.Checkbox id="auto_fix" aria-label="Checkbox for enabling Auto Fix" onChange={onAutoFixToggle} checked={model_enable_auto_fix} />
               </InputGroup>
@@ -195,7 +198,7 @@ export default function AlertsAccordion() {
                        Action : Search (solve) menu entry is invoked.</p>
                     <p>The behavior is the same as the File : Preferences enable_auto_search value.</p>
                   </Tooltip>}>
-                  <InputGroup.Text tabIndex={0}>Auto Search</InputGroup.Text>
+                  <InputGroup.Text tabIndex={0} className="fw-bold" style={headerLabelStyle}>Auto Search</InputGroup.Text>
                 </OverlayTrigger>
                 <InputGroup.Checkbox id="auto_search" aria-label="Checkbox for enabling Auto Search" onChange={onAutoSearchToggle} checked={model_enable_auto_search} />
               </InputGroup>
@@ -208,13 +211,13 @@ export default function AlertsAccordion() {
                       for the checked variables that are Free and have a standard size table. When both are
                       checked and Free, ODOP tries pairs of standard sizes.
                     </Tooltip>}>
-                    <InputGroup.Text tabIndex={0}>Auto Standard</InputGroup.Text>
+                    <InputGroup.Text tabIndex={0} className="fw-bold" style={headerLabelStyle}>Auto Standard</InputGroup.Text>
                   </OverlayTrigger>
-                  <InputGroup.Text as="label" htmlFor="auto_std_size_wire">Wire_Dia</InputGroup.Text>
+                  <InputGroup.Text as="label" htmlFor="auto_std_size_wire" style={headerLabelStyle}>Wire_Dia</InputGroup.Text>
                   <InputGroup.Checkbox id="auto_std_size_wire"
                     checked={discreteSymbols.some((symbol) => symbol.name === 'Wire_Dia')} disabled={!hasWireSizes}
                     onChange={(event) => onAutoStandardSizeToggle('Wire_Dia', event)} />
-                  <InputGroup.Text as="label" htmlFor="auto_std_size_od_free">OD_Free</InputGroup.Text>
+                  <InputGroup.Text as="label" htmlFor="auto_std_size_od_free" style={headerLabelStyle}>OD_Free</InputGroup.Text>
                   <InputGroup.Checkbox id="auto_std_size_od_free"
                     checked={discreteSymbols.some((symbol) => symbol.name === 'OD_Free')} disabled={!hasOutsideSizes}
                     onChange={(event) => onAutoStandardSizeToggle('OD_Free', event)} />
