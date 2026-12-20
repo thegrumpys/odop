@@ -201,14 +201,14 @@ export default function AlertsAccordion() {
               </InputGroup>
 
               {isSpring && (
-                <InputGroup as="span" className="w-auto" role="group" aria-label="Auto Standard Size">
+                <InputGroup as="span" className="w-auto" role="group" aria-label="Auto Standard">
                   <OverlayTrigger placement="bottom" overlay={
                     <Tooltip id="auto-standard-size-help" className="tooltip-lg">
                       After a feasible Search, ODOP tries nearby standard wire diameters or outside diameters
                       for the checked variables that are Free and have a standard size table. When both are
                       checked and Free, ODOP tries pairs of standard sizes.
                     </Tooltip>}>
-                    <InputGroup.Text tabIndex={0}>Auto Standard Size</InputGroup.Text>
+                    <InputGroup.Text tabIndex={0}>Auto Standard</InputGroup.Text>
                   </OverlayTrigger>
                   <InputGroup.Text as="label" htmlFor="auto_std_size_wire">Wire_Dia</InputGroup.Text>
                   <InputGroup.Checkbox id="auto_std_size_wire"

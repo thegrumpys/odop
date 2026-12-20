@@ -27,7 +27,7 @@ export default function ResultTable() {
 
   const autoStandardSizeMessages = getDiscreteSizeSymbols(model_symbol_table)
     .filter((symbol) => symbol.lmin & FIXED)
-    .map((symbol) => 'Auto Standard Size skipped for ' + symbol.name + ' because it is fixed.');
+    .map((symbol) => 'Auto Standard skipped for ' + symbol.name + ' because it is fixed.');
 
   const onSearchRequest = async (event) => {
 //    console.log('ResultTable.onSearchRequest','event=',event);

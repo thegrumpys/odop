@@ -119,7 +119,7 @@ it.each([
   expect(migrated.symbol_table[o.Transition_Coils].value).toBe(transitionCoils);
 });
 
-it('defaults Auto Standard Size to off when a version 14 design has no saved setting', () => {
+it('defaults Auto Standard to off when a version 14 design has no saved setting', () => {
   const design = designWithEndType('14', 2, 1, 2.0);
   design.system_controls = { enable_auto_search: 1 };
   const migrated = migrate(design);

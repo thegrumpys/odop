@@ -1,13 +1,13 @@
-# Auto Fix, Auto Search, Auto Standard Size
+# Auto Fix, Auto Search, Auto Standard
 
 This topic covers the ODOP Auto Fix (AutoFix, Auto-Fix), 
 Auto Search (AutoSearch, Auto-Search), 
-and Auto Standard Size (AutoStdSize, Auto-Standard-Size, Auto-StdSize) features.  
+and Auto Standard (AutoStdSize, Auto-Standard-Size, Auto-StdSize) features.
 
 ### On this page:  
  - [Auto Fix](autoFixSearchStdSize.html#autoFix)  
  - [Auto Search](autoFixSearchStdSize.html#autoSearch)  
- - [Auto Standard Size](autoFixSearchStdSize.html#AutoStdSize) 
+ - [Auto Standard](autoFixSearchStdSize.html#AutoStdSize)
 
 
 ___
@@ -82,9 +82,9 @@ ___
 <a id="AutoStdSize"></a>  
 ___
 
-## Auto Standard Size Feature
+## Auto Standard Feature
 When enabled for a specific Independent Variable, 
-Auto Standard Size automatically attempts to replace a feasible Search result with 
+Auto Standard automatically attempts to replace a feasible Search result with
 a feasible design using a standard size. 
  - Searches without a feasible outcome will not get a standard size. 
  - The variable selected for standard size treatment must have an associated standard size table. 

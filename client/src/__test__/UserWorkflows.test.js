@@ -188,7 +188,7 @@ test.each(['Spring/Compression', 'Spring/Extension', 'Spring/Torsion'])(
   }
 );
 
-test.each(['Piston-Cylinder', 'Solid'])('File Preferences hides Auto Standard Size for %s', async (type) => {
+test.each(['Piston-Cylinder', 'Solid'])('File Preferences hides Auto Standard for %s', async (type) => {
   await renderApp();
   await newDesign(type);
   await menu('File', 'Preferences…');
@@ -201,7 +201,7 @@ test.each(['Piston-Cylinder', 'Solid'])('File Preferences hides Auto Standard Si
   expect(preferences.textContent).not.toContain('enable_auto_std_wire_dia');
 });
 
-test('Auto Standard Size is available with a standard material', async () => {
+test('Auto Standard is available with a standard material', async () => {
   await renderApp();
   await newDesign('Spring/Compression');
   const wire = () => div.querySelector('#auto_std_size_wire');
@@ -216,7 +216,7 @@ test('Auto Standard Size is available with a standard material', async () => {
   expect(outside().disabled).toBe(false);
 });
 
-test('Auto Standard Size disables Wire_Dia for a wire table with only a header', async () => {
+test('Auto Standard disables Wire_Dia for a wire table with only a header', async () => {
   const wireTable = require('../designtypes/Spring/wire_dia_us_mw.json');
   const standardSizes = wireTable.splice(1);
   try {
@@ -229,7 +229,7 @@ test('Auto Standard Size disables Wire_Dia for a wire table with only a header',
   }
 });
 
-test('Auto Standard Size flags survive view changes and autosave', async () => {
+test('Auto Standard flags survive view changes and autosave', async () => {
   await renderApp();
   await newDesign('Spring/Compression');
   const wire = () => div.querySelector('#auto_std_size_wire');
@@ -279,7 +279,7 @@ test('Alerts row labels show their help on keyboard focus', async () => {
     ['Alerts', 'alerts-help', 'messages produced in response to design changes'],
     ['Auto Fix', 'auto-fix-help', 'enable_auto_fix'],
     ['Auto Search', 'auto-search-help', 'enable_auto_search'],
-    ['Auto Standard Size', 'auto-standard-size-help', 'nearby standard wire diameters']
+    ['Auto Standard', 'auto-standard-size-help', 'nearby standard wire diameters']
   ]) {
     const label = Array.from(alertsRow.querySelectorAll('[tabindex="0"]'))
       .find((element) => element.textContent === name);
@@ -290,12 +290,12 @@ test('Alerts row labels show their help on keyboard focus', async () => {
   }
 });
 
-test('the Message row explains why Auto Standard Size skips a fixed wire diameter', async () => {
+test('the Message row explains why Auto Standard skips a fixed wire diameter', async () => {
   await renderApp();
   await newDesign('Spring/Compression');
 
   const message = () => div.querySelector('#Message').nextElementSibling.textContent;
-  const explanation = 'Auto Standard Size skipped for Wire_Dia because it is fixed.';
+  const explanation = 'Auto Standard skipped for Wire_Dia because it is fixed.';
   await click(div.querySelector('#auto_std_size_wire'));
   expect(message()).not.toContain(explanation);
   await click(div.querySelector('#nvuriv_checkbox_Wire_Dia'));
