@@ -41,12 +41,38 @@ function fallbackMessage(targets) {
   return message;
 }
 
-export function postSearch(store, values, objmin, termination) {
+function independentInputs(model) {
+  return model.symbol_table.filter((symbol) => symbol.type === 'equationset' && symbol.input);
+}
+
+function refineTrial(store, objmin, merit) {
+  const model = store.getState().model;
+  const inputs = independentInputs(model);
+  const freeValues = inputs.filter((symbol) => !(symbol.lmin & FIXED)).map((symbol) => symbol.value);
+  if (freeValues.length === 0) return;
+
+  const { del, delmin, maxit, tol } = model.system_controls;
+  store.dispatch(enableDispatcher(false));
+  const termination = patsh(store, freeValues, del, delmin, objmin, maxit, tol, merit);
+  let freeIndex = 0;
+  const values = inputs.map((symbol) => symbol.lmin & FIXED ? symbol.value : freeValues[freeIndex++]);
+  store.dispatch(enableDispatcher());
+  // Evaluate feasibility separately from any Seek merit used to guide the trial.
+  store.dispatch(changeInputSymbolValues(values));
+  return termination;
+}
+
+function adoptedSizesMessage(combination) {
+  return combination.map(([name, size]) => name + ' set to Standard Size ' + size).join('. ');
+}
+
+export function postSearch(store, values, objmin, termination, seekGoal) {
   store.dispatch(enableDispatcher());
   store.dispatch(changeInputSymbolValues(values));
   const baseline = store.getState();
   const model = baseline.model;
-  if (!(model.result.objective_value <= model.system_controls.objmin)) return { values, termination };
+  const feasibilityLimit = model.system_controls.objmin;
+  if (!seekGoal && !(model.result.objective_value <= feasibilityLimit)) return { values, termination };
 
   const targets = [];
   const discreteSymbols = getDiscreteSizeSymbols(model.symbol_table);
@@ -65,6 +91,8 @@ export function postSearch(store, values, objmin, termination) {
     [[]]
   );
   const baselineClone = JSON.parse(JSON.stringify(baseline));
+  const rank = seekGoal?.rank ?? ((model) => model.result.objective_value);
+  const feasible = (model) => model.result.objective_value <= feasibilityLimit;
   let best;
   for (const combination of combinations) {
     store.dispatch(inject(baselineClone));
@@ -74,30 +102,44 @@ export function postSearch(store, values, objmin, termination) {
       store.dispatch(setSymbolFlag(name, MIN, FIXED));
       store.dispatch(setSymbolFlag(name, MAX, FIXED));
     }
-    const trial = store.getState().model;
-    const inputs = trial.symbol_table.filter((symbol) => symbol.type === 'equationset' && symbol.input);
-    const controls = trial.system_controls;
-    let trialValues = inputs.map((symbol) => symbol.value);
-    let objective = trial.result.objective_value;
+    let trial = store.getState().model;
     let trialTermination = termination;
+    if (!feasible(trial)) {
+      trialTermination = refineTrial(store, seekGoal ? feasibilityLimit : objmin) ?? termination;
+      trial = store.getState().model;
+    }
+    if (!feasible(trial)) continue;
 
-    if (objective > controls.objmin) {
-      const freeValues = inputs.filter((symbol) => !(symbol.lmin & FIXED)).map((symbol) => symbol.value);
-      if (freeValues.length === 0) continue;
-
-      store.dispatch(enableDispatcher(false));
-      trialTermination = patsh(store, freeValues, controls.del, controls.delmin, objmin, controls.maxit, controls.tol);
-      let freeIndex = 0;
-      trialValues = inputs.map((symbol) => symbol.lmin & FIXED ? symbol.value : freeValues[freeIndex++]);
-      store.dispatch(enableDispatcher());
-      store.dispatch(changeInputSymbolValues(trialValues));
-      objective = store.getState().model.result.objective_value;
+    if (seekGoal) {
+      refineTrial(store, objmin, seekGoal.merit);
+      const refined = store.getState().model;
+      if (feasible(refined) && rank(refined) < rank(trial)) trial = refined;
     }
 
-    if (objective <= controls.objmin && (!best || objective < best.objective)) {
-      const message = combination.map(([name, size]) => name + ' set to Standard Size ' + size).join('. ');
-      best = { objective, values: trialValues, termination: trialTermination + ' ' + message };
+    const score = rank(trial);
+    if (!best || score < best.score) {
+      best = {
+        score,
+        values: independentInputs(trial).map((symbol) => symbol.value),
+        termination: trialTermination,
+        sizeMessage: adoptedSizesMessage(combination)
+      };
     }
   }
-  return best ?? { values, termination: termination + ' ' + fallbackMessage(targets) };
+
+  const startingModel = seekGoal?.startingModel;
+  if (startingModel && feasible(startingModel) && (!best || rank(startingModel) < best.score)) {
+    const startingSizes = targets.map(({ symbol }) => {
+      const value = startingModel.symbol_table.find((entry) => entry.name === symbol.name).value;
+      return [symbol.name, value];
+    });
+    if (startingSizes.every(([name, size]) => getStandardSizes(startingModel, name).includes(size))) {
+      return {
+        values: independentInputs(startingModel).map((symbol) => symbol.value),
+        termination,
+        sizeMessage: 'Retained the starting standard sizes. ' + adoptedSizesMessage(startingSizes)
+      };
+    }
+  }
+  return best ?? { values, termination, sizeMessage: fallbackMessage(targets) };
 }

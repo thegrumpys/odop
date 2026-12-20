@@ -1,7 +1,10 @@
 import { MAX, FIXED, CONSTRAINED } from '../actionTypes';
-import { saveInputSymbolValues, restoreInputSymbolValues, changeResultTerminationCondition } from '../actions';
+import { saveInputSymbolValues, restoreInputSymbolValues, changeResultTerminationCondition, changeInputSymbolValues, inject } from '../actions';
 import { search } from './search';
 import { despak } from './despak';
+import { postSearch } from './postSearch';
+import { getDiscreteSizeSymbols } from '../../designtypes/standardSizes';
+import { shadow_store } from '../store';
 import { toODOPPrecision } from '../../toODOPPrecision'
 
 export function seek(store, action) {
@@ -14,6 +17,7 @@ export function seek(store, action) {
     var M_DEN;
     var M_NUM;
     var design = store.getState(); // Re-access store to get latest element values
+    const startingModel = design.model;
     if (design.model.system_controls.ioopt > 5) {
         console.log('00 In seek', action);
     }
@@ -116,13 +120,31 @@ export function seek(store, action) {
     }
     obj = search(store, design.model.system_controls.objmin, merit);
     design = store.getState(); // Re-access store to get latest element values
+    let sizeMessage;
+    if (getDiscreteSizeSymbols(design.model.symbol_table).some((symbol) => !(symbol.lmin & FIXED))) {
+        const values = design.model.symbol_table.filter((symbol) => symbol.type === 'equationset' && symbol.input)
+            .map((symbol) => symbol.value);
+        shadow_store.dispatch(inject(JSON.parse(JSON.stringify(design))));
+        const standard = postSearch(shadow_store, values, design.model.system_controls.objmin, '', {
+            startingModel,
+            merit,
+            rank: (model) => -SDIR * model.symbol_table[SOUGHT - 1].value
+        });
+        sizeMessage = standard.sizeMessage;
+        if (standard.values !== values) {
+            store.dispatch(changeInputSymbolValues(standard.values, merit));
+            design = store.getState();
+            obj = design.model.result.objective_value;
+        }
+    }
     var ending_value = design.model.symbol_table[SOUGHT - 1].value;
     if (design.model.system_controls.ioopt > 5) {
         console.log('12 RETURN ON: '+design.model.result.termination_condition+'     OBJ ='+design.model.result.objective_value);
         console.log('13 CURRENT VALUE OF '+name+' IS '+ending_value+' '+units);
     }
     var percent_improvement = Math.abs(starting_value - ending_value) / starting_value * 100.0;
-    ncode = 'Seek completed. ' + name + ' ' + (toODOPPrecision(starting_value)) + ' --> ' + (toODOPPrecision(ending_value)) + ' ' + units + '; ' + (toODOPPrecision(percent_improvement)) + '% improvement.';
+    const changeLabel = sizeMessage && SDIR * (ending_value - starting_value) < 0 ? '% worse.' : '% improvement.';
+    ncode = 'Seek completed. ' + name + ' ' + (toODOPPrecision(starting_value)) + ' --> ' + (toODOPPrecision(ending_value)) + ' ' + units + '; ' + (toODOPPrecision(percent_improvement)) + changeLabel;
     if (element.lmin & CONSTRAINED && SDIR === -1) {
         if (ending_value < element.cmin) {
             ncode += ' The MIN constraint on '+name+' is limiting further progress. You may want to relax or disable this constraint and then run Seek again.'
@@ -136,6 +158,7 @@ export function seek(store, action) {
     if (obj < -design.model.system_controls.objmin) {
         ncode += ' To further improve result, re-execute Seek.';
     }
+    if (sizeMessage) ncode += ' ' + sizeMessage;
     store.dispatch(changeResultTerminationCondition(ncode));
 
     if (design.model.system_controls.ioopt > 5) {

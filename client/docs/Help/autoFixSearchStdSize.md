@@ -98,6 +98,8 @@ and will not get a standard size.
 Use the **Wire_Dia** and **OD_Free** checkboxes in the Alerts row in Advanced or Calculator view.
 Each checkbox is saved with its variable in the design and defaults to off. A fixed variable keeps its checkbox setting for when it becomes Free again.
 When both variables are enabled and Free, ODOP tries combinations of nearby standard sizes and keeps the original feasible result if none of those combinations is feasible.
+
+Seek also tries nearby standard sizes after its continuous optimization. It ranks feasible standard-size results by the Seek target and can keep a better feasible standard-size starting design.
  
 See Also: 
  - [Action : Select Size menu](/docs/Help/menus.html#ActionSelectSize)  

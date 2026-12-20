@@ -394,6 +394,53 @@ test.each(['Min', 'Max'])('Seek %s through the menu changes the chosen value and
   expect(store.getState().spinnerSlice.show).toBe(false);
 });
 
+test.each([
+  ['Wire_Dia only', false],
+  ['Wire_Dia and OD_Free', true]
+])('Seek Min Weight honors Auto Standard for %s with fixed forces and a 1.75-inch minimum stroke', async (_, enableOutside) => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+  await click(div.querySelector('#auto_std_size_wire'));
+  if (enableOutside) await click(div.querySelector('#auto_std_size_od_free'));
+  await click(div.querySelector('#nvuriv_checkbox_Force_1'));
+  await click(div.querySelector('#nvuriv_checkbox_Force_2'));
+  await click(div.querySelector('#cmnrdv_checkbox_L_Stroke'));
+  await input('#cmnrdv_cmin_L_Stroke', '1.75');
+  await click(document.getElementById('searchButton'));
+
+  const wireSizes = require('../designtypes/Spring/wire_dia_us_mw.json').slice(1).map(([size]) => size);
+  const outsideSizes = require('../designtypes/Spring/od_free_us.json').slice(1).map(([size]) => size);
+  const startingWire = symbol('Wire_Dia').value;
+  const startingOutside = symbol('OD_Free').value;
+  const startingWeight = symbol('Weight').value;
+  expect(wireSizes).toContain(startingWire);
+  if (enableOutside) expect(outsideSizes).toContain(startingOutside);
+  await menu('Action', 'Seek (optimize)…');
+  await input('.modal.show select', 'Weight');
+  await click(button('Min', document.querySelector('.modal.show')));
+  await click(button('Seek', document.querySelector('.modal.show')));
+
+  expect(wireSizes).toContain(symbol('Wire_Dia').value);
+  expect(symbol('Wire_Dia').lmin & (DISCRETE | FIXED)).toBe(DISCRETE);
+  expect(symbol('Force_1')).toMatchObject({ value: 10, lmin: FIXED });
+  expect(symbol('Force_2')).toMatchObject({ value: 39, lmin: FIXED });
+  const stroke = symbol('L_Stroke');
+  expect(stroke.lmin & CONSTRAINED).toBe(CONSTRAINED);
+  expect(stroke.cmin).toBe(1.75);
+  const { result, system_controls } = store.getState().model;
+  expect(result.objective_value).toBeLessThanOrEqual(system_controls.objmin);
+  expect(symbol('Weight').value).toBeLessThan(startingWeight);
+  expect(result.termination_condition).toMatch(/Seek completed.*Wire_Dia set to Standard Size/);
+  if (enableOutside) {
+    expect(stroke.value).toBeGreaterThanOrEqual(stroke.cmin);
+    expect(symbol('Wire_Dia').value).not.toBe(startingWire);
+    expect(outsideSizes).toContain(symbol('OD_Free').value);
+    expect(symbol('OD_Free').value).not.toBe(startingOutside);
+    expect(symbol('OD_Free').lmin & (DISCRETE | FIXED)).toBe(DISCRETE);
+    expect(result.termination_condition).toContain('OD_Free set to Standard Size');
+  }
+});
+
 test.each(['Done', 'Existing', 'Proportional'])('Trade handles the %s strategy through its dialogs', async (strategy) => {
   // The default piston-cylinder constraints deliberately have no feasible solution.
   await renderApp();

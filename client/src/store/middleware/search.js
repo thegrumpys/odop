@@ -78,7 +78,7 @@ export function search(store, objmin, merit) {
     if (!merit && getDiscreteSizeSymbols(store_state.model.symbol_table).some((symbol) => !(symbol.lmin & FIXED))) {
       const result = postSearch(shadow_store, p, objmin, ncode);
       p = result.values;
-      ncode = result.termination;
+      ncode = result.sizeMessage ? result.termination + ' ' + result.sizeMessage : result.termination;
     }
 
     store.dispatch(changeInputSymbolValues(p, merit));
