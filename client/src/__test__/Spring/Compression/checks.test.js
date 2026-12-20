@@ -3,6 +3,7 @@ import { getWireDiaRange } from '../../../designtypes/Spring/Compression/size';
 import { initialState } from '../../../designtypes/Spring/Compression/initialState';
 import { initialState as metricInitialState } from '../../../designtypes/Spring/Compression/initialState_metric_units';
 import { initialSystemControls } from '../../../initialSystemControls';
+import { CONSTRAINED, DISCRETE, FIXED } from '../../../store/actionTypes';
 import * as o from '../../../designtypes/Spring/Compression/symbol_table_offsets';
 
 function materialAlerts(initial, materialType, wireDia, propCalcMethod = 1) {
@@ -16,6 +17,16 @@ function materialAlerts(initial, materialType, wireDia, propCalcMethod = 1) {
   return actions.filter((action) => action.payload && action.payload.alert && action.payload.alert.help_url && action.payload.alert.help_url.includes('#MatPropAccuracy'))
     .map((action) => action.payload.alert);
 }
+
+it('warns when both diameters are fixed and OD_Free also has the discrete flag', () => {
+  const symbol_table = initialState.symbol_table.map((symbol) => ({ ...symbol }));
+  symbol_table[o.OD_Free].lmin = FIXED | DISCRETE;
+  symbol_table[o.ID_Free].lmin = FIXED | CONSTRAINED;
+  const model = { ...initialState, symbol_table, system_controls: initialSystemControls };
+  const actions = [];
+  checks({ getState: () => ({ model }), dispatch: (action) => actions.push(action) });
+  expect(actions.some((action) => action.payload?.alert?.message.includes('Both OD and ID are fixed'))).toBe(true);
+});
 
 it('uses the selected US material wire size range, including its boundaries', () => {
   const symbols = initialState.symbol_table.map((symbol) => ({ ...symbol }));

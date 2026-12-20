@@ -5,7 +5,7 @@ import { initialState as extensionMetric } from '../../designtypes/Spring/Extens
 import { initialState as torsionUS } from '../../designtypes/Spring/Torsion/initialState';
 import { initialState as torsionMetric } from '../../designtypes/Spring/Torsion/initialState_metric_units';
 import { initialSystemControls } from '../../initialSystemControls';
-import { CONSTRAINED, FIXED } from '../../store/actionTypes';
+import { CONSTRAINED, DISCRETE, FIXED } from '../../store/actionTypes';
 import { inject, enableDispatcher } from '../../store/actions';
 import { invokeInit } from '../../store/middleware/invokeInit';
 import { invokeEquationSet } from '../../store/middleware/invokeEquationSet';
@@ -13,6 +13,34 @@ import { setSclDen } from '../../store/middleware/setSclDen';
 import { updateObjectiveValue } from '../../store/middleware/updateObjectiveValue';
 import { search } from '../../store/middleware/search';
 import store from '../../store/store';
+
+function loadSpring(initialState, diameter, lmin, lmax, objmin, enableAutoStandardSize = 1, outsideSettings) {
+  const model = JSON.parse(JSON.stringify(initialState));
+  model.system_controls = { ...initialSystemControls, objmin };
+  for (const symbol of model.symbol_table) {
+    symbol.lmin = 0;
+    symbol.lmax = 0;
+  }
+  const wireDiameter = model.symbol_table.find((symbol) => symbol.name === 'Wire_Dia');
+  Object.assign(wireDiameter, {
+    value: diameter,
+    cmin: diameter,
+    cmax: diameter,
+    lmin: enableAutoStandardSize ? lmin | DISCRETE : lmin,
+    lmax,
+  });
+  if (outsideSettings) {
+    const outsideDiameter = model.symbol_table.find((symbol) => symbol.name === 'OD_Free');
+    Object.assign(outsideDiameter, outsideSettings, { lmin: (outsideSettings.lmin ?? 0) | DISCRETE });
+  }
+
+  store.dispatch(inject({ model }));
+  store.dispatch(enableDispatcher());
+  invokeInit(store);
+  invokeEquationSet(store);
+  setSclDen(store);
+  updateObjectiveValue(store);
+}
 
 describe.each([
   ['US compression', compressionUS, 0.107, [0.106, 0.109]],
@@ -28,37 +56,73 @@ describe.each([
     ['the two objectives tie exactly', 0, 0, 1, 1],
     ['neither candidate meets the objective threshold', CONSTRAINED, CONSTRAINED, 1e-10, null],
   ])('selects a wire diameter when %s', (_, lmin, lmax, objmin, selected) => {
-    const model = JSON.parse(JSON.stringify(initialState));
-    model.system_controls = { ...initialSystemControls, enable_auto_std_size: 1, objmin };
-    for (const symbol of model.symbol_table) {
-      symbol.lmin = 0;
-      symbol.lmax = 0;
-    }
-    const wireDiameter = model.symbol_table.find((symbol) => symbol.name === 'Wire_Dia');
-    Object.assign(wireDiameter, {
-      value: baselineDiameter,
-      cmin: baselineDiameter,
-      cmax: baselineDiameter,
-      lmin,
-      lmax,
-    });
-
-    store.dispatch(inject({ model }));
-    store.dispatch(enableDispatcher());
-    invokeInit(store);
-    invokeEquationSet(store);
-    setSclDen(store);
-    updateObjectiveValue(store);
-
+    loadSpring(initialState, baselineDiameter, lmin, lmax, objmin);
     expect(search(store, objmin)).toBeLessThanOrEqual(objmin);
 
-    const wire = store.getState().model.symbol_table.find((symbol) => symbol.name === 'Wire_Dia');
+    const { result, symbol_table } = store.getState().model;
+    const wire = symbol_table.find((symbol) => symbol.name === 'Wire_Dia');
+    expect(result.termination_condition).toContain(selected === null
+      ? 'Wire_Dia set to Non-Standard Size because of constraints on Wire_Dia.'
+      : 'Wire_Dia set to Standard Size ' + sizes[selected]);
     expect(wire.value).toBe(selected === null ? baselineDiameter : sizes[selected]);
     expect(wire.lmin & FIXED).toBe(0);
     expect(wire.lmax & FIXED).toBe(0);
-    expect(wire.lmin).toBe(lmin);
+    expect(wire.lmin).toBe(lmin | DISCRETE);
     expect(wire.lmax).toBe(lmax);
     expect(wire.cmin).toBe(baselineDiameter);
     expect(wire.cmax).toBe(baselineDiameter);
   });
+});
+
+it.each([
+  ['both sizes are free', 1, 0, { value: 1.15 }, 0.109, 1.1],
+  ['both preferred candidates are excluded', 1, CONSTRAINED, { value: 1.15, lmin: CONSTRAINED, cmin: 1.14 }, 0.106, 1.225],
+  ['every pair fails', 1, 0, { value: 1.15, lmin: CONSTRAINED, lmax: CONSTRAINED, cmin: 1.14, cmax: 1.16 }, 0.107, 1.15],
+  ['only OD_Free is enabled', 0, 0, { value: 1.15 }, 0.107, 1.1],
+  ['OD_Free is fixed', 1, 0, { value: 1.15, lmin: FIXED, lmax: FIXED }, 0.109, 1.15],
+])('chooses the expected standard sizes when %s', (_, enableWire, wireMaxFlag, outsideSettings, expectedWire, expectedOutside) => {
+  const objmin = 1e-10;
+  loadSpring(compressionUS, 0.107, 0, wireMaxFlag, objmin, enableWire, outsideSettings);
+  expect(search(store, objmin)).toBeLessThanOrEqual(objmin);
+
+  const { symbol_table, result } = store.getState().model;
+  expect(symbol_table.find((symbol) => symbol.name === 'Wire_Dia'))
+    .toMatchObject({ value: expectedWire, lmin: enableWire ? DISCRETE : 0, lmax: wireMaxFlag, cmax: 0.107 });
+  expect(symbol_table.find((symbol) => symbol.name === 'OD_Free'))
+    .toMatchObject({ lmax: 0, ...outsideSettings, lmin: (outsideSettings.lmin ?? 0) | DISCRETE, value: expectedOutside });
+  if (expectedWire === 0.107 && expectedOutside === 1.15) {
+    expect(result.termination_condition).toContain('No feasible combination of nearby standard wire and outside diameters found.');
+  }
+  if (expectedWire !== 0.107) {
+    expect(result.termination_condition).toContain('Wire_Dia set to Standard Size ' + expectedWire);
+  }
+  if (expectedOutside !== 1.15) {
+    expect(result.termination_condition).toContain('OD_Free set to Standard Size ' + expectedOutside);
+  }
+});
+
+it.each([
+  ['below the table minimum', 0.007, 0.008, 0, CONSTRAINED, 1e-10, false],
+  ['above the table maximum', 0.263, 0.262, CONSTRAINED, 0, 1e-10, false],
+  ['above the table maximum with a feasible endpoint', 0.263, 0.262, 0, 0, 1e-10, true],
+  ['at the table maximum', 0.262, 0.262, 0, 0, 1e-10, true],
+])('reports the standard size outcome when Wire_Dia is %s', (_, diameter, endpoint, lmin, lmax, objmin, accepted) => {
+  loadSpring(compressionUS, diameter, lmin, lmax, objmin, 0);
+  expect(search(store, objmin)).toBeLessThanOrEqual(objmin);
+  const baselineWire = store.getState().model.symbol_table.find((symbol) => symbol.name === 'Wire_Dia');
+
+  loadSpring(compressionUS, diameter, lmin, lmax, objmin);
+  expect(search(store, objmin)).toBeLessThanOrEqual(objmin);
+
+  const { result, symbol_table } = store.getState().model;
+  expect(symbol_table.find((symbol) => symbol.name === 'Wire_Dia').value).toBe(accepted ? endpoint : baselineWire.value);
+  if (accepted) {
+    expect(result.termination_condition).toContain('Wire_Dia set to Standard Size ' + endpoint);
+    expect(result.termination_condition).not.toContain('outside the wire size table bounds');
+  } else {
+    expect(result.termination_condition).toContain(
+      'Wire_Dia set to Non-Standard Size because Wire_Dia is outside the wire size table bounds.'
+    );
+    expect(result.termination_condition).toContain('Constraints on Wire_Dia exclude the nearest standard size.');
+  }
 });

@@ -7,6 +7,7 @@ import { initialState as metricInitialState } from '../../../designtypes/Spring/
 import { migrate } from '../../../designtypes/Spring/Compression/migrate';
 import * as o from '../../../designtypes/Spring/Compression/symbol_table_offsets';
 import { initialSystemControls } from '../../../initialSystemControls';
+import { DISCRETE } from '../../../store/actionTypes';
 
 const newSymbolNames = new Set([
   'End_Type_Method',
@@ -34,7 +35,6 @@ function version13Design(endType) {
   symbolTable[53].value = 530053;
 
   const systemControls = { ...initialSystemControls };
-  delete systemControls.enable_auto_std_size;
   return Object.assign({},initialState,{
     version: '13',
     symbol_table: symbolTable,
@@ -62,8 +62,8 @@ describe.each([
   it('converts the complete end-type model', () => {
     var migrated = migrate(version13Design(oldEndType));
 
-    expect(migrated.version).toBe('15');
-    expect(migrated.system_controls.enable_auto_std_size).toBe(0);
+    expect(migrated.version).toBe('14');
+    expect(migrated.symbol_table[o.Wire_Dia].lmin & DISCRETE).toBe(0);
     expect(migrated.symbol_table[o.End_Type_Method].value).toBe(1);
     expect(migrated.symbol_table[o.End_Type].value).toBe(endType);
     expect(migrated.symbol_table[o.End_Closure].value).toBe(endClosure);
@@ -104,16 +104,17 @@ it.each([
   ['open', 1, 0, 0.0],
   ['closed', 2, 1, 2.0],
   ['pigtail', 2, 4, 1.0]
-])('version 15 %s design is unchanged', (name, endClosure, closedEndGeometry, transitionCoils) => {
-  var design = designWithEndType('15', endClosure, closedEndGeometry, transitionCoils);
-  design.symbol_table[o.Weight].tooltip = 'Preserve version-15 tooltip';
-  design.system_controls = { ...initialSystemControls, enable_auto_std_size: 1 };
+])('version 14 %s design is unchanged', (name, endClosure, closedEndGeometry, transitionCoils) => {
+  var design = designWithEndType('14', endClosure, closedEndGeometry, transitionCoils);
+  design.symbol_table[o.Weight].tooltip = 'Preserve version-14 tooltip';
+  design.system_controls = { ...initialSystemControls };
+  design.symbol_table[o.Wire_Dia].lmin |= DISCRETE;
   var before = JSON.parse(JSON.stringify(design));
   var migrated = migrate(design);
 
   expect(migrated).toEqual(before);
 
-  expect(migrated.version).toBe('15');
+  expect(migrated.version).toBe('14');
   expect(migrated.symbol_table.map((element) => element.name)).toEqual(initialState.symbol_table.map((element) => element.name));
   expect(migrated.symbol_table[o.Transition_Coils].value).toBe(transitionCoils);
 });
@@ -123,10 +124,9 @@ it('defaults Auto Standard Size to off when a version 14 design has no saved set
   design.system_controls = { enable_auto_search: 1 };
   const migrated = migrate(design);
 
-  expect(migrated.version).toBe('15');
+  expect(migrated.version).toBe('14');
   expect(migrated.system_controls).toEqual({
     enable_auto_search: 1,
-    enable_auto_std_size: 0,
   });
 });
 

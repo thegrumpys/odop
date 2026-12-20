@@ -1,8 +1,9 @@
 import { MIN, MAX, CONSTRAINED, FIXED } from '../actionTypes';
-import { inject, changeSymbolValue, setSymbolFlag, enableDispatcher, changeInputSymbolValues, changeResultTerminationCondition, changeResultSearchCompleted } from '../actions';
+import { inject, changeInputSymbolValues, changeResultTerminationCondition, changeResultSearchCompleted } from '../actions';
 import { patsh } from './patsh';
 import { shadow_store } from '../store';
-import { getStandardWireDiameterCandidates } from '../../designtypes/Spring/standardWireSizes';
+import { getDiscreteSizeSymbols } from '../../designtypes/standardSizes';
+import { postSearch } from './postSearch';
 
 // Search
 export function search(store, objmin, merit) {
@@ -74,54 +75,10 @@ export function search(store, objmin, merit) {
       }
     }
     var ncode = ncode_1;
-    if (store_state.model.type.startsWith('Spring/') &&
-        store_state.model.system_controls.enable_auto_std_size && !merit) {
-      shadow_store.dispatch(enableDispatcher());
-      shadow_store.dispatch(changeInputSymbolValues(p));
-      const baseline = shadow_store.getState();
-      const sizes = getStandardWireDiameterCandidates(baseline.model);
-
-      if (sizes.length > 0) {
-        const baselineClone = JSON.parse(JSON.stringify(baseline));
-        let bestObjective = Infinity;
-        let bestDiameter = -Infinity;
-        ncode += ' Wire_Dia set to Non-Standard Size';
-
-        for (const diameter of sizes) {
-          shadow_store.dispatch(inject(baselineClone));
-          shadow_store.dispatch(enableDispatcher());
-          shadow_store.dispatch(changeSymbolValue('Wire_Dia', diameter));
-          shadow_store.dispatch(setSymbolFlag('Wire_Dia', MIN, FIXED));
-          shadow_store.dispatch(setSymbolFlag('Wire_Dia', MAX, FIXED));
-          const trial = shadow_store.getState().model;
-          const inputs = trial.symbol_table.filter((symbol) => symbol.type === 'equationset' && symbol.input);
-          const controls = trial.system_controls;
-          let trialValues = inputs.map((symbol) => symbol.value);
-          let objective = trial.result.objective_value;
-          let termination = ncode_1;
-
-          if (objective > controls.objmin) {
-            const freeValues = inputs.filter((symbol) => !(symbol.lmin & FIXED)).map((symbol) => symbol.value);
-            if (freeValues.length === 0) continue;
-
-            shadow_store.dispatch(enableDispatcher(false));
-            termination = patsh(shadow_store, freeValues, controls.del, controls.delmin, objmin, controls.maxit, controls.tol);
-            let freeIndex = 0;
-            trialValues = inputs.map((symbol) => symbol.lmin & FIXED ? symbol.value : freeValues[freeIndex++]);
-            shadow_store.dispatch(enableDispatcher());
-            shadow_store.dispatch(changeInputSymbolValues(trialValues));
-            objective = shadow_store.getState().model.result.objective_value;
-          }
-
-          if (objective <= controls.objmin &&
-              (objective < bestObjective || (objective === bestObjective && diameter > bestDiameter))) {
-            bestObjective = objective;
-            bestDiameter = diameter;
-            p = trialValues;
-            ncode = termination + ' Wire_Dia set to Standard Size ' + diameter;
-          }
-        }
-      }
+    if (!merit && getDiscreteSizeSymbols(store_state.model.symbol_table).some((symbol) => !(symbol.lmin & FIXED))) {
+      const result = postSearch(shadow_store, p, objmin, ncode);
+      p = result.values;
+      ncode = result.termination;
     }
 
     store.dispatch(changeInputSymbolValues(p, merit));

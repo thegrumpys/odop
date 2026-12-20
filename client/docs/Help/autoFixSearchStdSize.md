@@ -95,12 +95,9 @@ and will not get a standard size.
  - It is possible for the search to produce a feasible result with a non-standard size 
  where the adjacent standard sizes are not feasible.  In this case, the result will not get a standard size. 
 
-Auto Standard Size may be enabled or disabled by: 
- -  a check box on the main pages (Advanced and Calculator Views) to the right of the Alerts feature.  
- **or** 
- - the preference value "enable_auto_std_size", accessed through the **File : Preferences...** menu.  
-In order to enable the Auto Standard Size behavior, change the value of enable_auto_std_size to 1.0.
-In order to disable the enable_auto_std_size behavior, change the value of enable_auto_std_size to 0.0..  
+Use the **Wire_Dia** and **OD_Free** checkboxes in the Alerts row in Advanced or Calculator view.
+Each checkbox is saved with its variable in the design and defaults to off. A fixed variable keeps its checkbox setting for when it becomes Free again.
+When both variables are enabled and Free, ODOP tries combinations of nearby standard sizes and keeps the original feasible result if none of those combinations is feasible.
  
 See Also: 
  - [Action : Select Size menu](/docs/Help/menus.html#ActionSelectSize)  

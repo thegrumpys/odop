@@ -32,7 +32,7 @@ import { inject,
          search,
          changeSystemControlsValue,
          seek } from '../../../store/actions';
-import { MIN, MAX, CONSTRAINED, FIXED, FDCL } from '../../../store/actionTypes';
+import { MIN, MAX, CONSTRAINED, FIXED, FDCL, DISCRETE } from '../../../store/actionTypes';
 import store from "../../../store/store";
 
 // This is a mapping of the ${executeName} execute file to an equivalent test case file

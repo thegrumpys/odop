@@ -44,7 +44,7 @@ import {
 
   LOG_USAGE,
 } from './types';
-import { MIN } from './actionTypes';
+import { MIN, formatSymbolFlags } from './actionTypes';
 
 export function dumpers(action) {
   var flags = ['', 'CONSTRAINED', 'FIXED', 'CONSTRAINED|FIXED', 'FDCL', 'CONSTRAINED|FDCL', 'FIXED|FDCL', 'CONSTRAINED|FIXED|FDCL']
@@ -86,10 +86,10 @@ export function dumpers(action) {
     case CHANGE_SYMBOL_CONSTRAINTS:
       break;
     case SET_SYMBOL_FLAG:
-      result = 'setSymbolFlag(' + JSON.stringify(action.payload.name) + ',' + (action.payload.minmax === MIN ? 'MIN' : 'MAX') + ',' + flags[action.payload.mask] + (action.payload.source === undefined ? '' : +action.payload.source) + ')'
+      result = 'setSymbolFlag(' + JSON.stringify(action.payload.name) + ',' + (action.payload.minmax === MIN ? 'MIN' : 'MAX') + ',' + formatSymbolFlags(action.payload.mask) + (action.payload.source === undefined ? '' : +action.payload.source) + ')'
       break;
     case RESET_SYMBOL_FLAG:
-      result = 'resetSymbolFlag(' + JSON.stringify(action.payload.name) + ',' + (action.payload.minmax === MIN ? 'MIN' : 'MAX') + ',' + flags[action.payload.mask] + ')'
+      result = 'resetSymbolFlag(' + JSON.stringify(action.payload.name) + ',' + (action.payload.minmax === MIN ? 'MIN' : 'MAX') + ',' + formatSymbolFlags(action.payload.mask) + ')'
       break;
     case CHANGE_SYMBOL_INPUT:
       result = 'changeSymbolInput(' + JSON.stringify(action.payload.name) + ',' + flags[action.payload.value] + ')'

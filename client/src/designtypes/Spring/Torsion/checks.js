@@ -1,7 +1,7 @@
 import * as o from './symbol_table_offsets';
 import { clearAlerts, addAlert } from '../../../store/actions';
 import { checks as commonChecks, check_message, check_DCD_alert, ERR, WARN, INFO } from '../../../components/Alerts';
-import { CONSTRAINED, FIXED, MIN, MAX } from '../../../store/actionTypes';
+import { CONSTRAINED, FIXED, MIN, MAX, DISCRETE } from '../../../store/actionTypes';
 import { toODOPPrecision } from '../../../toODOPPrecision';
 import { getSizeEntries } from './size';
 
@@ -116,7 +116,7 @@ export function checks(store) {        /*    Compression  Spring  */
             help_url: '[Help](/docs/Help/DesignTypes/Spring/alerts.html#SI_manufacturability)'
         }));
     }
-    if (design.model.symbol_table[o.OD_Free].lmin === FIXED && design.model.symbol_table[o.ID_Free].lmin === (CONSTRAINED|FIXED)) {
+    if ((design.model.symbol_table[o.OD_Free].lmin & ~DISCRETE) === FIXED && design.model.symbol_table[o.ID_Free].lmin === (CONSTRAINED|FIXED)) {
         store.dispatch(addAlert({
             element: design.model.symbol_table[o.OD_Free],
             name: design.model.symbol_table[o.OD_Free].name,

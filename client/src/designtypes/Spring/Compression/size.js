@@ -29,7 +29,7 @@ export function getSizeTypes(st) {
     return result;
 }
 
-export function getSizeEntries(type, st) {
+export function getSizeEntries(type, st, { includeNonStandard = true } = {}) {
 //    console.log('getSizeEntries type=',type,' st=',st);
     var wire_dia_filename, od_free_filename, wire_dia_table, od_free_table;
     var needle;
@@ -46,7 +46,8 @@ export function getSizeEntries(type, st) {
         i = st[o.Material_Type].value;
         if (typeof i !== 'number') return result; // Assume User_Specified
 //        console.log('getSizeEntries Material_Type i=',i);
-        wire_dia_filename = m_tab[i][mo.wire_dia_filename];
+        wire_dia_filename = m_tab[i]?.[mo.wire_dia_filename];
+        if (!wire_dia_filename) return result;
 //        console.log('getSizeEntries wire_dia_filename=',wire_dia_filename);
         wire_dia_table = require('../'+wire_dia_filename+'.json'); // Dynamically load table
 //        console.log('getSizeEntries wire_dia_table=',wire_dia_table);
@@ -71,10 +72,10 @@ export function getSizeEntries(type, st) {
           }
         });
 //        console.log('getSizeEntries.render default_value=',default_value);
-        if (default_value === undefined) {
+        if (default_value === undefined && includeNonStandard) {
           wire_dia_table[0] = [needle, toODOPPrecision(needle) + " Non-std", true]; // Replace column header with non-std value
         } else {
-          wire_dia_table.shift(); // Remove column header if there is no non-std value
+          wire_dia_table.shift();
         }
 //       console.log('getSizeEntries.render wire_dia_table=',wire_dia_table);
         result = wire_dia_table.sort(function(a, b) { return a[0] - b[0]; }); // sort by value
@@ -88,7 +89,8 @@ export function getSizeEntries(type, st) {
         i = st[o.Material_Type].value;
         if (typeof i !== 'number') return result; // Assume User_Specified
 //        console.log('getSizeEntries Material_Type i=',i);
-        od_free_filename = m_tab[i][mo.od_free_filename];
+        od_free_filename = m_tab[i]?.[mo.od_free_filename];
+        if (!od_free_filename) return result;
 //        console.log('getSizeEntries od_free_filename=',od_free_filename);
         od_free_table = require('../'+od_free_filename+'.json'); // Dynamically load table
 //        console.log('getSizeEntries od_free_table=',od_free_table);
@@ -113,10 +115,10 @@ export function getSizeEntries(type, st) {
           }
         });
 //        console.log('getSizeEntries.render default_value=',default_value);
-        if (default_value === undefined) {
+        if (default_value === undefined && includeNonStandard) {
           od_free_table[0] = [needle, toODOPPrecision(needle) + " Non-std", true]; // Replace column header with non-std value
         } else {
-          od_free_table.shift(); // Remove column header if there is no non-std value
+          od_free_table.shift();
         }
 //       console.log('getSizeEntries.render od_free_table=',od_free_table);
         result = od_free_table.sort(function(a, b) { return a[0] - b[0]; }); // sort by value

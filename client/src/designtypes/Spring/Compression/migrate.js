@@ -4,7 +4,7 @@ import { initialState as initialStateMetric} from './initialState_metric_units';
 import { initialSystemControls } from '../../../initialSystemControls';
 import { FIXED, VALID_MIN } from '../../../store/actionTypes';
 
-export function migrate(design, notify = displayMessage) {
+export function migrate(design) {
     /*
      * When doing a migration also update client's initialState and set its version to the new one.
      * Also update load.sql and set its version to the new one.
@@ -354,7 +354,7 @@ export function migrate(design, notify = displayMessage) {
         design.symbol_table[12].validminchoice = 0; // L_2
         design.symbol_table[14].propagate = [{ name: "L_2", minmax: VALID_MIN }]; // L_Solid
         migrated_design.version = '12'; // last thing... set the migrated model version
-        notify(
+        displayMessage(
             "The new Alert Facility may highlight previously unrecognized issues saved with earlier designs. Enter \"Alerts\" in Help Lookup and/or contact technical support.",
             'info');
     case '12':
@@ -471,9 +471,6 @@ export function migrate(design, notify = displayMessage) {
 
         migrated_design.version = '14';
      case '14':
-        design.system_controls.enable_auto_std_size = 0; // Default to auto standard size on
-        migrated_design.version = '15';
-     case '15':
 
         //============BLOCK OF CODE TO REPLICATE============
         //     console.log('Convert from N to N+1');
@@ -485,12 +482,12 @@ export function migrate(design, notify = displayMessage) {
         break; // Do not copy this break
     default: // Unknown
         console.error('Unknown model version:\''+design.version+'\'. Using builtin initial state instead.'); // Needed for restore autosave
-        notify('Unknown model version:\''+design.version+'\'. Using builtin initial state instead.');
+        displayMessage('Unknown model version:\''+design.version+'\'. Using builtin initial state instead.');
         migrated_design = Object.assign({}, initialState, { system_controls: initialSystemControls }); // Merge initialState and initialSystemControls
         return migrated_design;
     }
     if (previous_version !== migrated_design.version) {
-        notify("Migrated design from version " + previous_version + " to version " + migrated_design.version,'info');
+        displayMessage("Migrated design from version " + previous_version + " to version " + migrated_design.version,'info');
     }
 //    console.log('migrate migrated_design.version=',migrated_design.version);
     /* eslint-enable */

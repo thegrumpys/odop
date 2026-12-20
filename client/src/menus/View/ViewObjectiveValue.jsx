@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSelector } from "react-redux";
 import { NavDropdown, Modal, Button } from 'react-bootstrap';
 import { logUsage } from '../../logUsage';
-import { CONSTRAINED, FIXED } from '../../store/actionTypes';
+import { CONSTRAINED, FIXED, formatSymbolFlags } from '../../store/actionTypes';
 
 export default function ViewObjectiveValue() {
 //  console.log('ViewObjectiveValue - Mounting...');
@@ -48,7 +48,6 @@ export default function ViewObjectiveValue() {
   }
 
   const renderElement = (viol_sum, element, i) => {
-    var flags = ['', 'CONSTRAINED', 'FIXED', 'CONSTRAINED|FIXED', 'FDCL', 'CONSTRAINED|FDCL', 'FIXED|FDCL', 'CONSTRAINED|FIXED|FDCL']
     var validity_vmin;
     var validity_vmax;
     var feasibility_vmin;
@@ -241,8 +240,8 @@ export default function ViewObjectiveValue() {
         <td>{String(element.value)}</td>
         <td>{String(element.validmin)}</td>
         <td>{String(element.validmax)}</td>
-        <td>{String(element.lmin) + '=' + flags[element.lmin]}</td>
-        <td>{String(element.lmax) + '=' + flags[element.lmax]}</td>
+        <td>{String(element.lmin) + '=' + formatSymbolFlags(element.lmin)}</td>
+        <td>{String(element.lmax) + '=' + formatSymbolFlags(element.lmax)}</td>
         <td>{String(element.cmin)}</td>
         <td>{String(element.cmax)}</td>
         <td>{String(element.vmin)}</td>

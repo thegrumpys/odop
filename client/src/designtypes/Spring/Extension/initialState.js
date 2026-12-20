@@ -1136,7 +1136,7 @@ export const initialState = {
         }
     ],
     "type": "Spring/Extension",
-    "version": "11",
+    "version": "10",
     "result": {
         "objective_value": 0,
         "termination_condition": ""

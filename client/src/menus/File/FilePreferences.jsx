@@ -14,7 +14,6 @@ export default function FilePreferences() {
   const [systemControls, setSystemControls] = useState(model_system_controls);
   const [isInvalidValue, setIsInvalidValue] = useState(false);
   const dispatch = useDispatch();
-
   const toggle = () => {
     setShow(!show); // Open the show
     setSystemControls(model_system_controls);

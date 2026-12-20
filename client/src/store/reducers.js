@@ -96,7 +96,7 @@ import {
 } from './types';
 
 import { getSeverityNumberBySeverity, getFontClassBySeverityNumber } from '../components/Alerts';
-import { VALID_MIN, VALID_MAX, MIN, MAX, FDCL } from './actionTypes';
+import { VALID_MIN, VALID_MAX, MIN, MAX, FDCL, DISCRETE } from './actionTypes';
 import { executeStop, executeStopOnLoad } from './actions';
 import { sclden } from './middleware/sclden';
 import { initialSystemControls } from '../initialSystemControls';
@@ -717,8 +717,8 @@ export default function reducers(state = {}, action) {
 //                            'element.lmax=',element.lmax,
 //                            'element.cmax=',element.cmax);
               var inner_result = Object.assign({}, element, {
-                lmin: 0,
-                oldlmin: element.lmin,
+                lmin: element.lmin & DISCRETE,
+                oldlmin: element.lmin & ~DISCRETE,
                 oldcmin: element.cmin,
                 lmax: 0,
                 oldlmax: element.lmax,
@@ -753,7 +753,7 @@ export default function reducers(state = {}, action) {
 //                            'element.oldcmax=',element.oldcmax);
               if (element.oldlmin !== undefined) { // Is there something to restore then restore them else just use the current values as-is
                 var inner_result = Object.assign({}, element, { // Assign the locals
-                  lmin: element.oldlmin,
+                  lmin: (element.oldlmin & ~DISCRETE) | (element.lmin & DISCRETE),
                   cmin: element.oldcmin,
                   smin: sclden(state.model.system_controls, element.value, element.oldcmin, element.sdlim, element.oldlmin),
                   lmax: element.oldlmax,
@@ -778,6 +778,10 @@ export default function reducers(state = {}, action) {
 
    case SET_SYMBOL_FLAG:
 //        console.log('start reducer setSymbolFlag', 'state=', state, 'action=', action);
+      if (action.payload.mask & DISCRETE) {
+        const symbol = state.model.symbol_table.find((element) => element.name === action.payload.name);
+        if (action.payload.minmax !== MIN || symbol?.type !== 'equationset' || !symbol.input) return state;
+      }
       var result = Object.assign({}, state, {
         ...state,
         model: {
@@ -1292,8 +1296,7 @@ export default function reducers(state = {}, action) {
         var { migrate } = require('../designtypes/' + result.model.type + '/migrate.js'); // Dynamically load migrate
         result = Object.assign({}, result, {
           ...result,
-          // Migration notifications dispatch actions, which is unsafe inside a reducer.
-          model: migrate(result.model, () => {}),
+          model: migrate(result.model),
         });
 //        console.log('reducers.RESTORE_AUTO_SAVE result2=',result);
 //          console.log('reducers.RESTORE_AUTO_SAVE action.payload.name=',action.payload.name,'state=',state);

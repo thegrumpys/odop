@@ -2,7 +2,7 @@ import { displayMessage } from '../../components/Message';
 import { initialState } from './initialState';
 import { initialSystemControls } from '../../initialSystemControls';
 
-export function migrate(design, notify = displayMessage) {
+export function migrate(design) {
     /*
      * When doing a migration also update client's initialState and set its version to the new one.
      * Also update server's load.sql and set its version to the new one.
@@ -115,12 +115,8 @@ export function migrate(design, notify = displayMessage) {
     case '7':
         // console.log('Convert from 7 to 8');
         design.system_controls.enable_auto_search = 1; // Default to auto search on
-        design.system_controls.enable_auto_std_size = 1; // Default to auto standard size on
         migrated_design.version = '8';
     case '8':
-        design.system_controls.enable_auto_std_size = 0; // Default to auto standard size on
-        migrated_design.version = '9';
-    case '9':
 
     //============BLOCK OF CODE TO REPLICATE============
     //     console.log('Convert from N to N+1');
@@ -132,12 +128,12 @@ export function migrate(design, notify = displayMessage) {
         break; // Do not copy this break
     default: // Unknown
         console.error('Unknown model version:\''+design.version+'\'. Using builtin initial state instead.'); // Needed for restore autosave
-        notify('Unknown model version:\''+design.version+'\'. Using builtin initial state instead.');
+        displayMessage('Unknown model version:\''+design.version+'\'. Using builtin initial state instead.');
         migrated_design = Object.assign({}, initialState, { system_controls: initialSystemControls }); // Merge initialState and initialSystemControls
         return migrated_design;
     }
     if (previous_version !== migrated_design.version) {
-        notify("Migrated design from version " + previous_version + " to version " + migrated_design.version,'info');
+        displayMessage("Migrated design from version " + previous_version + " to version " + migrated_design.version,'info');
     }
 //    console.log('migrate migrated_design.version=',migrated_design.version);
     /* eslint-enable */

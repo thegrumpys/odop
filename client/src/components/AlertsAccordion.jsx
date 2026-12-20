@@ -4,10 +4,12 @@ import { getAlertsBySeverity, ERR, WARN, NOTICE, INFO } from './Alerts';
 import { logUsage } from '../logUsage';
 import SymbolValue from './SymbolValue';
 import Value from './Value';
-import { changeSystemControlsValue, saveAutoSave } from '../store/actions';
+import { changeSystemControlsValue, resetSymbolFlag, saveAutoSave, setSymbolFlag } from '../store/actions';
 import { setActiveKey, setCaret, setLevel } from '../store/actions';
 import { useAccordionButton } from 'react-bootstrap/AccordionButton';
 import { useAuth } from './AuthProvider';
+import { DISCRETE, MIN } from '../store/actionTypes';
+import { getDiscreteSizeSymbols, getStandardSizes } from '../designtypes/standardSizes';
 
 const ContextAwareAccordion = ({ children }) => {
   const activeKey = useSelector((state) => state.alertsSlice.activeKey);
@@ -58,8 +60,10 @@ export default function AlertsAccordion() {
   const model_enable_auto_fix = useSelector((state) => state.model.system_controls.enable_auto_fix);
   const model_enable_auto_search = useSelector((state) => state.model.system_controls.enable_auto_search);
   const isSpring = useSelector((state) => state.model.type.startsWith('Spring/'));
-  const usesStandardMaterial = useSelector((state) =>
-    state.model.symbol_table.find((symbol) => symbol.name === 'Prop_Calc_Method')?.value === 1);
+  const hasWireSizes = useSelector((state) => isSpring && getStandardSizes(state.model, 'Wire_Dia').length > 0);
+  const hasOutsideSizes = useSelector((state) => isSpring && getStandardSizes(state.model, 'OD_Free').length > 0);
+  const symbolTable = useSelector((state) => state.model.symbol_table);
+  const discreteSymbols = getDiscreteSizeSymbols(symbolTable);
   const dispatch = useDispatch();
   const { authState } = useAuth();
 
@@ -100,11 +104,11 @@ export default function AlertsAccordion() {
     logUsage('event', 'AlertsAccordion', { event_label: 'AutoSearchToggle ' + label });
   }
 
-  const onAutoStandardSizeToggle = (event) => {
+  const onAutoStandardSizeToggle = (name, event) => {
     const checked = event.target.checked;
-    dispatch(changeSystemControlsValue({ enable_auto_std_size: Number(checked) }));
+    dispatch(checked ? setSymbolFlag(name, MIN, DISCRETE) : resetSymbolFlag(name, MIN, DISCRETE));
     dispatch(saveAutoSave());
-    logUsage('event', 'AlertsAccordion', { event_label: 'AutoStandardSizeToggle ' + (checked ? 'enabled' : 'disabled') });
+    logUsage('event', 'AlertsAccordion', { event_label: 'AutoStandardSizeToggle ' + name + (checked ? ' enabled' : ' disabled') });
   }
 
   var line = 1;
@@ -200,15 +204,20 @@ export default function AlertsAccordion() {
                 <InputGroup as="span" className="w-auto" role="group" aria-label="Auto Standard Size">
                   <OverlayTrigger placement="bottom" overlay={
                     <Tooltip id="auto-standard-size-help" className="tooltip-lg">
-                      After a feasible Search, ODOP tries nearby standard wire diameters and adopts one if a feasible design is found. 
-                      Requires Wire_Dia to be Free and a standard-size table for the selected material.
+                      After a feasible Search, ODOP tries nearby standard wire diameters or outside diameters
+                      for the checked variables that are Free and have a standard size table. When both are
+                      checked and Free, ODOP tries pairs of standard sizes.
                     </Tooltip>}>
                     <InputGroup.Text tabIndex={0}>Auto Standard Size</InputGroup.Text>
                   </OverlayTrigger>
                   <InputGroup.Text as="label" htmlFor="auto_std_size_wire">Wire_Dia</InputGroup.Text>
                   <InputGroup.Checkbox id="auto_std_size_wire"
-                    checked={Boolean(model_system_controls.enable_auto_std_size)} disabled={!usesStandardMaterial}
-                    onChange={onAutoStandardSizeToggle} />
+                    checked={discreteSymbols.some((symbol) => symbol.name === 'Wire_Dia')} disabled={!hasWireSizes}
+                    onChange={(event) => onAutoStandardSizeToggle('Wire_Dia', event)} />
+                  <InputGroup.Text as="label" htmlFor="auto_std_size_od_free">OD_Free</InputGroup.Text>
+                  <InputGroup.Checkbox id="auto_std_size_od_free"
+                    checked={discreteSymbols.some((symbol) => symbol.name === 'OD_Free')} disabled={!hasOutsideSizes}
+                    onChange={(event) => onAutoStandardSizeToggle('OD_Free', event)} />
                 </InputGroup>
               )}
             </div>

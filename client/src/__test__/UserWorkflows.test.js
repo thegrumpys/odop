@@ -6,7 +6,8 @@ import { AuthProvider } from '../components/AuthProvider';
 import Spinner from '../components/Spinner';
 import Message from '../components/Message';
 import store from '../store/store';
-import { inject, enableDispatcher } from '../store/actions';
+import { inject, enableDispatcher, setSymbolFlag } from '../store/actions';
+import { CONSTRAINED, DISCRETE, FIXED, MIN, MAX } from '../store/actionTypes';
 import { initialSystemControls } from '../initialSystemControls';
 import axios from '../axiosConfig';
 import config from '../config';
@@ -187,27 +188,84 @@ test.each(['Spring/Compression', 'Spring/Extension', 'Spring/Torsion'])(
   }
 );
 
-test('Auto Standard Size controls share preferences across spring views and autosave', async () => {
+test.each(['Piston-Cylinder', 'Solid'])('File Preferences hides Auto Standard Size for %s', async (type) => {
   await renderApp();
-  const sizeGroup = () => div.querySelector('[aria-label="Auto Standard Size"]');
-  expect(sizeGroup()).toBeNull();
+  await newDesign(type);
+  await menu('File', 'Preferences…');
 
+  const preferences = document.querySelector('.modal.show');
+  expect(preferences.querySelector('#enable_auto_search')).not.toBeNull();
+  expect(preferences.textContent).not.toContain('enable_auto_std_wire_dia');
+  expect(preferences.textContent).not.toContain('enable_auto_std_od_free');
+  await click(button('Restore Defaults', preferences));
+  expect(preferences.textContent).not.toContain('enable_auto_std_wire_dia');
+});
+
+test('Auto Standard Size is available with a standard material', async () => {
+  await renderApp();
   await newDesign('Spring/Compression');
-  const wire = () => sizeGroup().querySelector('#auto_std_size_wire');
+  const wire = () => div.querySelector('#auto_std_size_wire');
+  const outside = () => div.querySelector('#auto_std_size_od_free');
+
+  await input('#nvurci_value_Prop_Calc_Method', '2');
+  expect(wire().disabled).toBe(true);
+  expect(outside().disabled).toBe(true);
+
+  await input('#nvurci_value_Prop_Calc_Method', '1');
+  expect(wire().disabled).toBe(false);
+  expect(outside().disabled).toBe(false);
+});
+
+test('Auto Standard Size disables Wire_Dia for a wire table with only a header', async () => {
+  const wireTable = require('../designtypes/Spring/wire_dia_us_mw.json');
+  const standardSizes = wireTable.splice(1);
+  try {
+    await renderApp();
+    await newDesign('Spring/Compression');
+    expect(div.querySelector('#auto_std_size_wire').disabled).toBe(true);
+    expect(div.querySelector('#auto_std_size_od_free').disabled).toBe(false);
+  } finally {
+    wireTable.push(...standardSizes);
+  }
+});
+
+test('Auto Standard Size flags survive view changes and autosave', async () => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+  const wire = () => div.querySelector('#auto_std_size_wire');
+  const outside = () => div.querySelector('#auto_std_size_od_free');
   expect(wire().checked).toBe(false);
-  expect(sizeGroup().querySelectorAll('input[type="checkbox"]')).toHaveLength(1);
+  expect(outside().checked).toBe(false);
+
+  await click(div.querySelector('#cmnriv_checkbox_Wire_Dia'));
   await click(wire().labels[0]);
-  expect(wire().checked).toBe(true);
+  expect(symbol('Wire_Dia').lmin).toBe(CONSTRAINED | DISCRETE);
+  expect(outside().checked).toBe(false);
 
   await menu('View', 'Calculator');
   expect(wire().checked).toBe(true);
-  expect(JSON.parse(localStorage.getItem('autosave')).model.system_controls.enable_auto_std_size).toBe(1);
+  await click(outside().labels[0]);
+  const { model } = JSON.parse(localStorage.getItem('autosave'));
+  expect(model.symbol_table.find((entry) => entry.name === 'Wire_Dia').lmin).toBe(CONSTRAINED | DISCRETE);
+  expect(model.symbol_table.find((entry) => entry.name === 'OD_Free').lmin & DISCRETE).toBe(DISCRETE);
 
   await menu('File', 'Preferences…');
-  expect(Number(document.getElementById('enable_auto_std_size').value)).toBe(1);
-  await input('#enable_auto_std_size', '0');
-  await click(button('Apply and Close', document.querySelector('.modal.show')));
-  expect(wire().checked).toBe(false);
+  expect(document.querySelector('.modal.show').textContent).not.toMatch(/enable_auto_std_/);
+  await click(button('Cancel', document.querySelector('.modal.show')));
+  await click(wire().labels[0]);
+  expect(symbol('Wire_Dia').lmin).toBe(CONSTRAINED);
+  expect(outside().checked).toBe(true);
+});
+
+test('Redux limits DISCRETE to independent-variable lmin', async () => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+  act(() => {
+    store.dispatch(setSymbolFlag('ID_Free', MIN, DISCRETE));
+    store.dispatch(setSymbolFlag('Wire_Dia', MAX, DISCRETE));
+  });
+  expect(symbol('ID_Free').lmin & DISCRETE).toBe(0);
+  expect(symbol('Wire_Dia').lmax & DISCRETE).toBe(0);
 });
 
 test('Alerts row labels show their help on keyboard focus', async () => {
@@ -230,6 +288,28 @@ test('Alerts row labels show their help on keyboard focus', async () => {
     await settle();
     expect(document.getElementById(tooltipId)?.textContent).toContain(content);
   }
+});
+
+test('the Message row explains why Auto Standard Size skips a fixed wire diameter', async () => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+
+  const message = () => div.querySelector('#Message').nextElementSibling.textContent;
+  const explanation = 'Auto Standard Size skipped for Wire_Dia because it is fixed.';
+  await click(div.querySelector('#auto_std_size_wire'));
+  expect(message()).not.toContain(explanation);
+  await click(div.querySelector('#nvuriv_checkbox_Wire_Dia'));
+  expect(symbol('Wire_Dia').lmin).toBe(FIXED | DISCRETE);
+  expect(message()).toContain(explanation);
+
+  await menu('View', 'Calculator');
+  expect(message()).toContain(explanation);
+  await menu('View', 'Advanced');
+  await click(div.querySelector('#auto_std_size_wire'));
+  expect(symbol('Wire_Dia').lmin).toBe(FIXED);
+  await click(div.querySelector('#nvuriv_checkbox_Wire_Dia'));
+  expect(symbol('Wire_Dia').lmin & DISCRETE).toBe(0);
+  expect(message()).not.toContain(explanation);
 });
 
 test('editing recalculates dependent values; Fix/Free and MAX constraints affect controls', async () => {

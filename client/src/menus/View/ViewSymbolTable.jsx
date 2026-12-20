@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useSelector } from "react-redux";
 import { NavDropdown, Modal, Button, Table } from 'react-bootstrap';
 import { logUsage } from '../../logUsage';
+import { formatSymbolFlags } from '../../store/actionTypes';
 
 export default function ViewSymbolTable() {
 //  console.log('ViewSymbolTable - Mounting...');
@@ -15,7 +16,6 @@ export default function ViewSymbolTable() {
     if (show) logUsage('event', 'ViewSymbolTable', { event_label: 'ViewSymbolTable' });
   }
 
-  var flags = ['', 'CONSTRAINED', 'FIXED', 'CONSTRAINED|FIXED', 'FDCL', 'CONSTRAINED|FDCL', 'FIXED|FDCL', 'CONSTRAINED|FIXED|FDCL']
   var yn = b => b ? 'Y' : 'N';
   return (
     <>
@@ -95,8 +95,8 @@ export default function ViewSymbolTable() {
                       <td>{JSON.stringify(element.propagate)}</td>
                       <td>{String(element.validmin)}</td>
                       <td>{String(element.validmax)}</td>
-                      <td>{String(element.lmin)}={String(flags[element.lmin])}</td>
-                      <td>{String(element.lmax)}={String(flags[element.lmax])}</td>
+                      <td>{String(element.lmin)}={String(formatSymbolFlags(element.lmin))}</td>
+                      <td>{String(element.lmax)}={String(formatSymbolFlags(element.lmax))}</td>
                       <td>{String(element.cmin)}</td>
                       <td>{String(element.cmax)}</td>
                       <td>{String(element.vmin)}</td>

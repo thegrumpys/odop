@@ -105,7 +105,7 @@ export const initialState = {
         }
     ],
     "type": "Piston-Cylinder",
-    "version": "9",
+    "version": "8",
     "result": {
         "objective_value": 0,
         "termination_condition": ""

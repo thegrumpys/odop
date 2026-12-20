@@ -9,6 +9,7 @@ import { displayMessage } from '../components/Message';
 import { displaySpinner } from '../components/Spinner';
 import AlertsAccordion from "./AlertsAccordion"
 import store from "../store/store";
+import { getDiscreteSizeSymbols } from '../designtypes/standardSizes';
 
 export default function ResultTable() {
 //  console.log('ResultTable - Mounting...');
@@ -23,6 +24,10 @@ export default function ResultTable() {
   const model_termination_condition = useSelector((state) => state.model.result.termination_condition);
   const model_search_completed = useSelector((state) => state.model.result.search_completed);
   const dispatch = useDispatch();
+
+  const autoStandardSizeMessages = getDiscreteSizeSymbols(model_symbol_table)
+    .filter((symbol) => symbol.lmin & FIXED)
+    .map((symbol) => 'Auto Standard Size skipped for ' + symbol.name + ' because it is fixed.');
 
   const onSearchRequest = async (event) => {
 //    console.log('ResultTable.onSearchRequest','event=',event);
@@ -223,7 +228,7 @@ export default function ResultTable() {
                     <span>Message</span>
                   </OverlayTrigger>
                 </th>
-                <td className="text-start">{model_termination_condition}</td>
+                <td className="text-start">{[model_termination_condition, ...autoStandardSizeMessages].filter(Boolean).join(' ')}</td>
               </tr>
             </tbody>
           </Table>
