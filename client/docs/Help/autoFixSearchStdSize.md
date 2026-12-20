@@ -1,20 +1,13 @@
-# Auto Fix, Auto Search
-
-<!---  Add back when implementation complete 
 # Auto Fix, Auto Search, Auto Standard Size
---> 
 
-This topic covers the ODOP Auto Fix (AutoFix, Auto-Fix)  
-and Auto Search (AutoSearch, Auto-Search) features.  
-
-<!---  Add these lines back when Auto Standard Size implementation is complete 
-and Auto Standard Size (AutoStdSize, Auto-Standard-Size, Auto-StdSize) 
- - [Auto Standard Size](autoFixSearchStdSize.html#AutoStdSize) 
- --> 
+This topic covers the ODOP Auto Fix (AutoFix, Auto-Fix), 
+Auto Search (AutoSearch, Auto-Search), 
+and Auto Standard Size (AutoStdSize, Auto-Standard-Size, Auto-StdSize) features.  
 
 ### On this page:  
  - [Auto Fix](autoFixSearchStdSize.html#autoFix)  
  - [Auto Search](autoFixSearchStdSize.html#autoSearch)  
+ - [Auto Standard Size](autoFixSearchStdSize.html#AutoStdSize) 
 
 
 ___
@@ -78,12 +71,11 @@ While similar to the familiar default recalc behavior of a spreadsheet,
 the operation of Auto Search can be a source of user surprise. 
 Specifically, if the user delays moving the input cursor after entering a changed value, 
 the corresponding delay in update of Search results (Message field and Multi-color Feasibility Indicator) may be unexpected.
-
+ 
+ 
 See Also:
  - [Terminology Search](/docs/Help/terminology.html#search)  
  - [Search](/docs/Help/search.html)
- 
- <!---  Add back when implementation complete 
  
 ___
 
@@ -95,22 +87,27 @@ When enabled for a specific Independent Variable,
 the Auto Standard Size feature automatically allows searches with feasible outcomes to have a standard size. 
  - Searches without a feasible outcome will not get a standard size. 
  - The variable selected for standard size treatment must have an associated standard size table. 
+For example, in coil spring design, custom materials (Prop_Calc_Method = 2 or 3) do not have a standard size table 
+and will not get a standard size. 
  - Variables in Fixed status will not get a standard size. 
  - Variables that get a standard size will be left in Free status. 
+ - It is possible for the search to produce a feasible result with a non-standard size 
+ where the adjacent standard sizes are not feasible.  In this case, the result will not get a standard size. 
 
 Auto Standard Size may be enabled or disabled by: 
  -  a check box on the main pages (Advanced and Calculator Views) to the right of the Alerts feature.  
  **or** 
- - the preference value "enable_auto_stdsize", accessed through the **File : Preferences...** menu. 
-In order to disable the Auto Standard Size behavior, un-check the appropriate variable.
+ - the preference value "enable_auto_std_size", accessed through the **File : Preferences...** menu.  
+In order to enable the Auto Standard Size behavior, change the value of enable_auto_std_size to 1.0.
+In order to disable the enable_auto_std_size behavior, change the value of enable_auto_std_size to 0.0..  
  
 See Also: 
- - [Action : Select Size menu](/docs/Help/menus.html#ActionSelectSize)
+ - [Action : Select Size menu](/docs/Help/menus.html#ActionSelectSize)  
+ - [Prop_Calc_Method](/docs/Help/SpringDesign/advancedSpringOperations.html#Prop_Calc_Method)  
  - [Terminology Independent Variables](/docs/Help/terminology.html#independentVar)  
  - [Terminology Search](/docs/Help/terminology.html#search)  
- - [Search](/docs/Help/search.html)
+ - [Search](/docs/Help/search.html)  
  
-  --> 
  
 ___
 
