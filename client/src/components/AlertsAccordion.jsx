@@ -204,9 +204,11 @@ export default function AlertsAccordion() {
                 <InputGroup as="span" className="w-auto" role="group" aria-label="Auto Standard">
                   <OverlayTrigger placement="bottom" overlay={
                     <Tooltip id="auto-standard-size-help" className="tooltip-lg">
-                      After a feasible Search, ODOP tries nearby standard wire diameters or outside diameters
-                      for the checked variables that are Free and have a standard size table. When both are
-                      checked and Free, ODOP tries pairs of standard sizes.
+                      After a feasible Search, ODOP tries nearby standard sizes for the checked variables 
+                      that are Free and have a standard size table. 
+                      When multiple variables are checked and Free, 
+                      ODOP tries combinations of nearby standard sizes and keeps the original feasible result if none of those combinations is feasible. 
+                      <p>Enter <i>AutoStandard</i> in Help lookup (above) for more detail.</p>
                     </Tooltip>}>
                     <InputGroup.Text tabIndex={0}>Auto Standard</InputGroup.Text>
                   </OverlayTrigger>

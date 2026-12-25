@@ -1,13 +1,12 @@
 # Auto Fix, Auto Search, Auto Standard
 
-This topic covers the ODOP Auto Fix (AutoFix, Auto-Fix), 
-Auto Search (AutoSearch, Auto-Search), 
-and Auto Standard (AutoStdSize, Auto-Standard-Size, Auto-StdSize) features.
+This topic covers the ODOP Auto Fix, Auto Search, 
+and Auto Standard features.  
 
 ### On this page:  
  - [Auto Fix](autoFixSearchStdSize.html#autoFix)  
  - [Auto Search](autoFixSearchStdSize.html#autoSearch)  
- - [Auto Standard](autoFixSearchStdSize.html#AutoStdSize)
+ - [Auto Standard](autoFixSearchStdSize.html#AutoStdSize)  
 
 
 ___
@@ -16,6 +15,8 @@ ___
 ___
 
 ## Auto Fix Feature   
+(a.k.a AutoFix, Auto-Fix)  
+
 When enabled, the [Auto Fix](/docs/Help/terminology.html#autoFix) feature 
 automatically sets Fixed status on independent variables modified by the user. 
 It is enabled by default. 
@@ -47,7 +48,9 @@ ___
 <a id="autoSearch"></a>  
 ___
 
-## Auto Search Feature
+## Auto Search Feature   
+ (a.k.a. AutoSearch, Auto-Search)  
+
 When enabled, the Auto Search feature automatically triggers a [Search](/docs/Help/terminology.html#search) 
 operation after user input. 
 It is enabled by default.  
@@ -82,24 +85,29 @@ ___
 <a id="AutoStdSize"></a>  
 ___
 
-## Auto Standard Feature
-When enabled for a specific Independent Variable, 
+## Auto Standard Feature   
+ (a.k.a. AutoStandard, AutoStandardSize, AutoSize, AutoStdSize, Auto-Standard-Size, Auto-Std-Size)  
+
+When enabled for a specific Variable, 
 Auto Standard automatically attempts to replace a feasible Search result with
 a feasible design using a standard size. 
  - Searches without a feasible outcome will not get a standard size. 
+ - Variables in Fixed status will not get a standard size. 
+ - Variables that get a standard size will be left in Free status. 
  - The variable selected for standard size treatment must have an associated standard size table. 
 For example, in coil spring design, custom materials (Prop_Calc_Method = 2 or 3) do not have a standard size table 
 and will not get a standard size. 
- - Variables in Fixed status will not get a standard size. 
- - Variables that get a standard size will be left in Free status. 
  - It is possible for the search to produce a feasible result with a non-standard size 
- where the adjacent standard sizes are not feasible.  In this case, the result will not get a standard size. 
+ where the adjacent standard sizes are not feasible.  In this case, the result will not get a standard size.  
 
-Use the **Wire_Dia** and **OD_Free** checkboxes in the Alerts row in Advanced or Calculator view.
-Each checkbox is saved with its variable in the design and defaults to off. A fixed variable keeps its checkbox setting for when it becomes Free again.
-When both variables are enabled and Free, ODOP tries combinations of nearby standard sizes and keeps the original feasible result if none of those combinations is feasible.
+To control the Auto Standard feature, use the checkboxes in the Alerts row in Advanced View or Calculator View.
+Each checkbox is saved with its variable in the design and defaults to off. 
+A Fixed variable keeps its checkbox setting for when it becomes Free again.
+When multiple variables are enabled and Free, 
+ODOP tries combinations of nearby standard sizes and keeps the original feasible result if none of those combinations is feasible.
 
-Seek also tries nearby standard sizes after its continuous optimization. It ranks feasible standard-size results by the Seek target and can keep a better feasible standard-size starting design.
+The ODOP Seek feature also tries nearby standard sizes after its continuous optimization. 
+It ranks feasible standard-size results by the Seek target and can keep a better feasible standard-size starting design.  
  
 See Also: 
  - [Action : Select Size menu](/docs/Help/menus.html#ActionSelectSize)  
