@@ -187,6 +187,36 @@ test.each(['Spring/Compression', 'Spring/Extension', 'Spring/Torsion'])(
   }
 );
 
+test.each(['Advanced', 'Calculator'])('Alerts row labels are styled and show help on keyboard focus in %s', async (view) => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+  await menu('View', view);
+
+  const alertsRow = div.querySelector('.card-header:has(#auto_fix)');
+  expect(alertsRow.querySelector('.fa-info-circle')).toBeNull();
+  expect(alertsRow.textContent).not.toContain('Auto Standard');
+  for (const text of ['', 'Err', 'Warn', 'Notice', 'Info']) {
+    const alertButton = button(text, alertsRow);
+    expect(alertButton.style.getPropertyValue('--bs-btn-bg')).toBe('#fff');
+    expect(alertButton.style.getPropertyValue('--bs-btn-disabled-bg')).toBe('#fff');
+  }
+
+  for (const [name, tooltipId, content] of [
+    ['Alerts', 'alerts-help', 'messages produced in response to design changes'],
+    ['Auto Fix', 'auto-fix-help', 'enable_auto_fix'],
+    ['Auto Search', 'auto-search-help', 'enable_auto_search']
+  ]) {
+    const label = Array.from(alertsRow.querySelectorAll('[tabindex="0"]'))
+      .find((element) => element.textContent === name);
+    expect(label).toBeDefined();
+    expect(label.classList.contains('fw-bold')).toBe(true);
+    expect(label.style.backgroundColor).toBe('rgb(232, 232, 232)');
+    act(() => label.focus());
+    await settle();
+    expect(document.getElementById(tooltipId)?.textContent).toContain(content);
+  }
+});
+
 test('editing recalculates dependent values; Fix/Free and MAX constraints affect controls', async () => {
   await renderApp();
   await input('#nvuriv_value_PRESSURE', '600');

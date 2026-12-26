@@ -9,6 +9,9 @@ import { setActiveKey, setCaret, setLevel } from '../store/actions';
 import { useAccordionButton } from 'react-bootstrap/AccordionButton';
 import { useAuth } from './AuthProvider';
 
+const headerLabelStyle = { backgroundColor: 'rgb(232, 232, 232)' };
+const alertButtonStyle = { '--bs-btn-bg': '#fff', '--bs-btn-disabled-bg': '#fff' };
+
 const ContextAwareAccordion = ({ children }) => {
   const activeKey = useSelector((state) => state.alertsSlice.activeKey);
   const level = useSelector((state) => state.alertsSlice.level);
@@ -39,12 +42,12 @@ const ContextAwareAccordion = ({ children }) => {
   );
 }
 
-function ContextAwareToggle({ children, variant, size, disabled, eventKey, onClick, active }) {
+function ContextAwareToggle({ children, variant, size, disabled, eventKey, onClick, active, style }) {
 //  console.log('AlertsAccordion - Mounting...','variant=',variant,'size=',size,'disabled=',disabled,'eventKey=',eventKey,'onClick=',onClick,'active=',active);
   const decoratedOnClick = useAccordionButton(eventKey, onClick);
 
   return (
-    <Button variant={variant} size={size} disabled={disabled} onClick={decoratedOnClick} active={active}>
+    <Button variant={variant} size={size} disabled={disabled} onClick={decoratedOnClick} active={active} style={style}>
       {children}
     </Button>
   );
@@ -67,7 +70,7 @@ export default function AlertsAccordion() {
     window.open(event.target.href, '_blank');
   }
 
-  const onAutoFixToggle = (event) => {
+  const onAutoFixToggle = () => {
 //    console.log('AlertsAccordion.onAutoFixToggle', 'event=', event);
     var copy = Object.assign({}, model_system_controls);
     var label;
@@ -82,7 +85,7 @@ export default function AlertsAccordion() {
     logUsage('event', 'AlertsAccordion', { event_label: 'AutoFixToggle ' + label });
   }
 
-  const onAutoSearchToggle = (event) => {
+  const onAutoSearchToggle = () => {
 //    console.log('AlertsAccordion.onAutoSearchToggle', 'event=', event);
     var copy = Object.assign({}, model_system_controls);
     var label;
@@ -113,33 +116,10 @@ export default function AlertsAccordion() {
     <>
       <ContextAwareAccordion>
         <Card style={{ backgroundColor: '#eeeeee' }}>
-          <Card.Header>
-            <InputGroup as="span">
-              <InputGroup.Text>Alerts</InputGroup.Text>
-              <ButtonGroup>
-                <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={level}
-                  onClick={() => dispatch(setLevel(level))}>
-                  <span className="pb-3 pe-1"><i className={caret} /></span>
-                </ContextAwareToggle>
-                <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={ERR}
-                  onClick={() => dispatch(setLevel(ERR))} active={level === ERR || level === WARN || level === NOTICE || level === INFO}>
-                  {ERR}&nbsp;{err_alerts.length > 0 ? <Badge bg="danger">{err_alerts.length}</Badge> : ''}
-                </ContextAwareToggle>
-                <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={WARN}
-                  onClick={() => dispatch(setLevel(WARN))} active={level === WARN || level === NOTICE || level === INFO}>
-                  {WARN}&nbsp;{warn_alerts.length > 0 ? <Badge bg="danger">{warn_alerts.length}</Badge> : ''}
-                </ContextAwareToggle>
-                <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={NOTICE}
-                  onClick={() => dispatch(setLevel(NOTICE))} active={level === NOTICE || level === INFO}>
-                  {NOTICE}&nbsp;{notice_alerts.length > 0 ? <Badge bg="danger">{notice_alerts.length}</Badge> : ''}
-                </ContextAwareToggle>
-                <ContextAwareToggle variant="outline-primary" size="sm" disabled={all_alerts.length === 0} eventKey={INFO}
-                  onClick={() => dispatch(setLevel(INFO))} active={level === INFO}>
-                  {INFO}&nbsp;{info_alerts.length > 0 ? <Badge bg="danger">{info_alerts.length}</Badge> : ''}
-                </ContextAwareToggle>
-              </ButtonGroup>
+          <Card.Header className="d-flex flex-wrap gap-2 align-items-center">
+            <InputGroup as="span" className="w-auto">
               <OverlayTrigger placement="bottom" overlay={
-                <Tooltip className="tooltip-lg">
+                <Tooltip id="alerts-help" className="tooltip-lg">
                   <p>ALERTS are messages produced in response to design changes.</p>
                   <p>Severity:</p>
                   <ul>
@@ -151,39 +131,63 @@ export default function AlertsAccordion() {
                   <p>A red "badge" on each Alert button indicates the total number of alerts of this type.
                     Close the Alerts panel by a second click on the same Alerts button.</p>
                 </Tooltip>}>
-                <span className="text-primary px-2 pt-2"><i className="fas fa-info-circle"></i></span>
+                <InputGroup.Text tabIndex={0} className="fw-bold" style={headerLabelStyle}>Alerts</InputGroup.Text>
               </OverlayTrigger>
-              
-              <InputGroup.Text className="ms-auto">Auto Fix</InputGroup.Text>
-              <InputGroup.Checkbox id="auto_fix" aria-label="Checkbox for enabling Auto Fix" onChange={onAutoFixToggle} checked={model_enable_auto_fix} />
-              <OverlayTrigger placement="bottom" overlay={
-                <Tooltip className="tooltip-lg">
-                  <p>When checked, sets "Fixed" status of Independent Variables whose values are changed by user input.</p>
-                  <p>Applies only to future value changes. Does not affect any existing variables already in "Fixed" status.</p>
-                  <p>The behavior is the same as the File : Preferences enable_auto_fix value.</p>
-                </Tooltip>}>
-                <span className="text-primary px-2 py-2 pt-2 pe-5"><i className="fas fa-info-circle"></i></span>
-              </OverlayTrigger>
+              <ButtonGroup>
+                <ContextAwareToggle variant="outline-primary" size="sm" style={alertButtonStyle} disabled={all_alerts.length === 0} eventKey={level}
+                  onClick={() => dispatch(setLevel(level))}>
+                  <span className="pb-3 pe-1"><i className={caret} /></span>
+                </ContextAwareToggle>
+                <ContextAwareToggle variant="outline-primary" size="sm" style={alertButtonStyle} disabled={all_alerts.length === 0} eventKey={ERR}
+                  onClick={() => dispatch(setLevel(ERR))} active={level === ERR || level === WARN || level === NOTICE || level === INFO}>
+                  {ERR}&nbsp;{err_alerts.length > 0 ? <Badge bg="danger">{err_alerts.length}</Badge> : ''}
+                </ContextAwareToggle>
+                <ContextAwareToggle variant="outline-primary" size="sm" style={alertButtonStyle} disabled={all_alerts.length === 0} eventKey={WARN}
+                  onClick={() => dispatch(setLevel(WARN))} active={level === WARN || level === NOTICE || level === INFO}>
+                  {WARN}&nbsp;{warn_alerts.length > 0 ? <Badge bg="danger">{warn_alerts.length}</Badge> : ''}
+                </ContextAwareToggle>
+                <ContextAwareToggle variant="outline-primary" size="sm" style={alertButtonStyle} disabled={all_alerts.length === 0} eventKey={NOTICE}
+                  onClick={() => dispatch(setLevel(NOTICE))} active={level === NOTICE || level === INFO}>
+                  {NOTICE}&nbsp;{notice_alerts.length > 0 ? <Badge bg="danger">{notice_alerts.length}</Badge> : ''}
+                </ContextAwareToggle>
+                <ContextAwareToggle variant="outline-primary" size="sm" style={alertButtonStyle} disabled={all_alerts.length === 0} eventKey={INFO}
+                  onClick={() => dispatch(setLevel(INFO))} active={level === INFO}>
+                  {INFO}&nbsp;{info_alerts.length > 0 ? <Badge bg="danger">{info_alerts.length}</Badge> : ''}
+                </ContextAwareToggle>
+              </ButtonGroup>
+            </InputGroup>
 
-              <InputGroup.Text>Auto Search</InputGroup.Text>
-              <InputGroup.Checkbox id="auto_search" aria-label="Checkbox for enabling Auto Search" onChange={onAutoSearchToggle} checked={model_enable_auto_search} />
-              <OverlayTrigger placement="bottom" overlay={
-                <Tooltip className="tooltip-lg">
-                <p>When checked, a Search is automatically triggered when the the user changes a value, the current design is not feasible and the user:</p>
-                <ul>
-                  <li>pushes the "Enter" key <br/> or</li>
-                  <li>pushes the "Tab" key <br/> or</li>
-                  <li>clicks out of the field containing the changed value</li>
-                </ul>
-                  <p>Enter <i>AutoSearch</i> in Help lookup (above) for more detail.</p>
-                  <p>When unchecked, the Search feature executes only when a Search (solve) button is pushed or the
-                     Action : Search (solve) menu entry is invoked.</p>
-                  <p>The behavior is the same as the File : Preferences enable_auto_search value.</p>
-                </Tooltip>}>
-                <span className="text-primary px-2 py-2 pt-2"><i className="fas fa-info-circle"></i></span>
-              </OverlayTrigger>
-
+            <div className="d-flex flex-wrap gap-2 ms-auto">
+              <InputGroup as="span" className="w-auto">
+                <OverlayTrigger placement="bottom" overlay={
+                  <Tooltip id="auto-fix-help" className="tooltip-lg">
+                    <p>When checked, ODOP automatically sets an Independent Variable to Fixed whenever you change its value.</p>
+                    <p>When unchecked, changing an Independent Variable's value leaves its Fixed or Free status unchanged.</p>
+                    <p>This setting applies only to future value changes. Existing Fixed variables remain Fixed.</p>
+                    <p>This setting is equivalent to enable_auto_fix in File : Preferences.</p>                  </Tooltip>}>
+                  <InputGroup.Text tabIndex={0} className="fw-bold" style={headerLabelStyle}>Auto Fix</InputGroup.Text>
+                </OverlayTrigger>
+                <InputGroup.Checkbox id="auto_fix" aria-label="Checkbox for enabling Auto Fix" onChange={onAutoFixToggle} checked={model_enable_auto_fix} />
               </InputGroup>
+
+              <InputGroup as="span" className="w-auto">
+                <OverlayTrigger placement="bottom" overlay={
+                  <Tooltip id="auto-search-help" className="tooltip-lg">
+                    <p>When checked, ODOP automatically performs a Search if a value change makes the design infeasible and you:</p>
+                    <ul>
+                      <li>Press Enter or Tab</li>
+                      <li>Click outside the field containing the changed value</li>
+                    </ul>
+                    <p>When unchecked, you must manually initiate a Search using a Search (solve) button or the Action : Search (solve) menu entry.</p>
+                    <p>This setting applies only to future value changes.</p>
+                    <p>This setting is equivalent to enable_auto_search in File : Preferences.</p>
+                    <p>For more information, enter <i>AutoSearch</i> in Help lookup (above).</p>                  </Tooltip>}>
+                  <InputGroup.Text tabIndex={0} className="fw-bold" style={headerLabelStyle}>Auto Search</InputGroup.Text>
+                </OverlayTrigger>
+                <InputGroup.Checkbox id="auto_search" aria-label="Checkbox for enabling Auto Search" onChange={onAutoSearchToggle} checked={model_enable_auto_search} />
+              </InputGroup>
+
+            </div>
           </Card.Header>
           {(level === ERR && (err_alerts.length > 0)) ||
             (level === WARN && (err_alerts.length > 0 || warn_alerts.length > 0)) ||
