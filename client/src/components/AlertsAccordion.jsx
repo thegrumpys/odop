@@ -74,7 +74,7 @@ export default function AlertsAccordion() {
     window.open(event.target.href, '_blank');
   }
 
-  const onAutoFixToggle = (event) => {
+  const onAutoFixToggle = () => {
 //    console.log('AlertsAccordion.onAutoFixToggle', 'event=', event);
     var copy = Object.assign({}, model_system_controls);
     var label;
@@ -89,7 +89,7 @@ export default function AlertsAccordion() {
     logUsage('event', 'AlertsAccordion', { event_label: 'AutoFixToggle ' + label });
   }
 
-  const onAutoSearchToggle = (event) => {
+  const onAutoSearchToggle = () => {
 //    console.log('AlertsAccordion.onAutoSearchToggle', 'event=', event);
     var copy = Object.assign({}, model_system_controls);
     var label;
