@@ -152,9 +152,10 @@ ___
 
 ## Standard Wire Sizes
 
-Multiple standard wire size tables are built-in to the ODOP:Spring software.
- - A single table provides standard metric sizes for all materials. 
- - When working in US Customary units, different materials have unique standard wire size tables.  
+Multiple standard wire size tables are built-in to the ODOP:Spring software. 
+For both US Customary units and metric units, different materials have unique standard wire size tables. 
+When comparing US versus metric, 
+the tables are not a simple conversion of diameter values, rather they reflect regional availability.  
 
 <!--- check this 
 ### Accessing Standard Wire Sizes  
@@ -168,6 +169,8 @@ will be provided once the code implementation is complete.}
  - **Advanced View**: Access the standard-size table through the Action : Select Size... menu. 
  - **Calculator View**: Click on the `Wire_Dia` field to display a modal dialog box that provides a 
  drop-down selection of standard wire sizes available for the selected material.  
+
+See also: [Auto Standard](/docs/Help/autoFixSearchStdSize.html)  
 
 ### Historical Background of Wire Gauges  
 In the United States, the evolution of standard or preferred wire sizes began in the early 19th century 
@@ -210,7 +213,6 @@ with manufacturing and supply chain realities.
 
 See also: 
  - [Preferred wire gauges - history](https://www.sizes.com/materials/wire.htm)  
- - [UK Spring Industry Metrication Report - December, 1971](https://ist.org.uk/wp-content/uploads/_pda/2024/07/Research-Report-196-Metrication-In-The-Spring-Industry.pdf)  
 
 &nbsp; 
 
