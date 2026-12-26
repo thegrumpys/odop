@@ -92,6 +92,22 @@ it.each([
     .toMatchObject({ lmax: 0, ...outsideSettings, lmin: (outsideSettings.lmin ?? 0) | DISCRETE, value: expectedOutside });
   if (expectedWire === 0.107 && expectedOutside === 1.15) {
     expect(result.termination_condition).toContain('No feasible combination of nearby standard wire and outside diameters found.');
+    const evaluation = result.auto_standard_evaluation;
+    expect(evaluation.baseline.sizes).toEqual({ Wire_Dia: 0.107, OD_Free: 1.15 });
+    expect(evaluation.selectedTrial).toBeNull();
+    expect(evaluation.trials).toHaveLength(4);
+    expect(evaluation.trials.every((trial) => trial.objective > objmin)).toBe(true);
+    const { axes, points } = evaluation.neighborhood;
+    expect(axes).toEqual([
+      { name: 'Wire_Dia', sizes: [0.101, 0.102, 0.105, 0.106, 0.107, 0.109, 0.110, 0.111, 0.112] },
+      { name: 'OD_Free', sizes: [0.720, 0.850, 0.975, 1.100, 1.15, 1.225, 1.460, 1.687, 1.937] }
+    ]);
+    expect(axes.map(({ name, sizes }) => sizes[4])).toEqual(axes.map(({ name }) => evaluation.baseline.sizes[name]));
+    expect(points).toHaveLength(81);
+    expect(points).toContainEqual(evaluation.baseline);
+    for (const trial of evaluation.trials) {
+      expect(points).toContainEqual(trial);
+    }
   }
   if (expectedWire !== 0.107) {
     expect(result.termination_condition).toContain('Wire_Dia set to Standard Size ' + expectedWire);
@@ -115,6 +131,12 @@ it.each([
   expect(search(store, objmin)).toBeLessThanOrEqual(objmin);
 
   const { result, symbol_table } = store.getState().model;
+  const { axes, points } = result.auto_standard_evaluation.neighborhood;
+  expect(axes[0].sizes[4]).toBe(baselineWire.value);
+  expect(points.every((point) => point.sizes.Wire_Dia !== null)).toBe(true);
+  expect(points.every((point) => Number.isFinite(point.sizes.OD_Free) && Number.isFinite(point.weight))).toBe(true);
+  expect(points).toHaveLength(5);
+  expect(axes[0].sizes.filter((size) => size === null)).toHaveLength(4);
   expect(symbol_table.find((symbol) => symbol.name === 'Wire_Dia').value).toBe(accepted ? endpoint : baselineWire.value);
   if (accepted) {
     expect(result.termination_condition).toContain('Wire_Dia set to Standard Size ' + endpoint);

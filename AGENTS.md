@@ -6,7 +6,7 @@ This file provides instructions and guidelines for AI coding agents working with
 
 This is a full-stack web application built using:
 - **Frontend:** React.js for the user interface.
-- **Backend:** Node.js with Express.js for the server-side logic and API. Use Node 26 LTS.
+- **Backend:** Node.js with Express.js for the server-side logic and API.
 - **API:** RESTful API served by Express.js.
 - **Database:** MySQL https://www.mysql.com/ with four tables: design, log_usage, user, and token.
 
@@ -34,8 +34,8 @@ Please adhere to the following standards when contributing code:
 
 ## Workflow Instructions
 
-- **Pull Requests:** Submit well-described pull requests.
-- **Commit Messages:** Use descriptive commit messages.
+- **Pull Requests:** Do not open pull requests for this repository.
+- **Commits:** The user handles check-ins. Leave changes unstaged and uncommitted for the user.
 
 ## Quality Assurance
 

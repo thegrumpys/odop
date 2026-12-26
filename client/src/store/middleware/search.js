@@ -75,14 +75,16 @@ export function search(store, objmin, merit) {
       }
     }
     var ncode = ncode_1;
+    let evaluation;
     if (!merit && getDiscreteSizeSymbols(store_state.model.symbol_table).some((symbol) => !(symbol.lmin & FIXED))) {
       const result = postSearch(shadow_store, p, objmin, ncode);
       p = result.values;
+      evaluation = result.evaluation;
       ncode = result.sizeMessage ? result.termination + ' ' + result.sizeMessage : result.termination;
     }
 
     store.dispatch(changeInputSymbolValues(p, merit));
-    store.dispatch(changeResultSearchCompleted(true));
+    store.dispatch(changeResultSearchCompleted(true, evaluation));
     store.dispatch(changeResultTerminationCondition(ncode));
 
     store_state = store.getState();

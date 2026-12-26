@@ -555,11 +555,12 @@ export function changeResultTerminationCondition(termination_condition) {
   }
 }
 
-export function changeResultSearchCompleted(search_completed = false) {
+export function changeResultSearchCompleted(search_completed = false, auto_standard_evaluation) {
   return {
     type: CHANGE_RESULT_SEARCH_COMPLETED,
     payload: {
-      search_completed
+      search_completed,
+      auto_standard_evaluation
     }
   }
 }

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Row, Col, Table, OverlayTrigger, Tooltip, Modal, InputGroup, ButtonGroup, Button, Form, Alert } from 'react-bootstrap';
 import { CONSTRAINED, FIXED, MIN, MAX } from '../store/actionTypes';
 import FeasibilityIndicator from './FeasibilityIndicator';
+import AutoStandardPlot from './AutoStandardPlot';
 import { search, seek, saveAutoSave } from '../store/actions';
 import { logUsage } from '../logUsage';
 import { displayMessage } from '../components/Message';
@@ -13,6 +14,7 @@ import { getDiscreteSizeSymbols } from '../designtypes/standardSizes';
 
 export default function ResultTable() {
 //  console.log('ResultTable - Mounting...');
+  const [plotShow, setPlotShow] = useState(false);
   const [searchInfiniteShow, setSearchInfiniteShow] = useState(false);
   const [seekShow, setSeekShow] = useState(false); // Default: do not display optimize modal
   const [seekName, setSeekName] = useState(null);
@@ -23,6 +25,7 @@ export default function ResultTable() {
   const model_objective_value = useSelector((state) => state.model.result.objective_value);
   const model_termination_condition = useSelector((state) => state.model.result.termination_condition);
   const model_search_completed = useSelector((state) => state.model.result.search_completed);
+  const evaluation = useSelector((state) => state.model.result.auto_standard_evaluation);
   const dispatch = useDispatch();
 
   const autoStandardSizeMessages = getDiscreteSizeSymbols(model_symbol_table)
@@ -247,6 +250,9 @@ export default function ResultTable() {
                     <b>Status</b>
                   </OverlayTrigger>
                   <FeasibilityIndicator />
+                  {evaluation && <div className="mt-1">
+                    <Button size="sm" variant="outline-primary" onClick={() => setPlotShow(true)}>Auto Standard Plot</Button>
+                  </div>}
                 </td>
               </tr>
               <tr>
@@ -291,6 +297,7 @@ export default function ResultTable() {
         </Col>
       </Row>
       <AlertsAccordion />
+      {plotShow && evaluation && <AutoStandardPlot evaluation={evaluation} onHide={() => setPlotShow(false)} />}
       {seekShow && <Modal show={seekShow} onHide={onSeekCancelButton}>
         <Modal.Header closeButton>
           <Modal.Title>

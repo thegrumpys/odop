@@ -3,6 +3,8 @@ import { changeInputSymbolValues, changeSymbolValue, enableDispatcher, inject, s
 import { getDiscreteSizeSymbols, getStandardSizes } from '../../designtypes/standardSizes';
 import { patsh } from './patsh';
 
+const neighborhoodRadius = 4;
+
 function getNearbySizes(model, symbol) {
   const sizes = getStandardSizes(model, symbol.name);
   let lower;
@@ -15,6 +17,26 @@ function getNearbySizes(model, symbol) {
   return nearby.sort(symbol.name === 'Wire_Dia'
     ? (a, b) => b - a
     : (a, b) => Math.abs(a - symbol.value) - Math.abs(b - symbol.value));
+}
+
+function getNeighborhoodSizes(model, symbol) {
+  const sizes = [...new Set(getStandardSizes(model, symbol.name))].sort((a, b) => a - b);
+  const lower = sizes.filter((size) => size < symbol.value).slice(-neighborhoodRadius);
+  const upper = sizes.filter((size) => size > symbol.value).slice(0, neighborhoodRadius);
+  return [
+    ...Array(neighborhoodRadius - lower.length).fill(null),
+    ...lower,
+    symbol.value,
+    ...upper,
+    ...Array(neighborhoodRadius - upper.length).fill(null)
+  ];
+}
+
+function sizeCombinations(targets) {
+  return targets.reduce(
+    (trials, { symbol, sizes }) => trials.flatMap((trial) => sizes.map((size) => [...trial, [symbol.name, size]])),
+    [[]]
+  );
 }
 
 function fallbackMessage(targets) {
@@ -62,6 +84,28 @@ function refineTrial(store, objmin, merit) {
   return termination;
 }
 
+function evaluateTrial(store, baselineClone, combination, feasibilityLimit, objmin, termination, seekGoal, rank) {
+  store.dispatch(inject(baselineClone));
+  store.dispatch(enableDispatcher());
+  for (const [name, size] of combination) {
+    store.dispatch(changeSymbolValue(name, size));
+    store.dispatch(setSymbolFlag(name, MIN, FIXED));
+    store.dispatch(setSymbolFlag(name, MAX, FIXED));
+  }
+  let trial = store.getState().model;
+  let trialTermination = termination;
+  if (!(trial.result.objective_value <= feasibilityLimit)) {
+    trialTermination = refineTrial(store, seekGoal ? feasibilityLimit : objmin) ?? termination;
+    trial = store.getState().model;
+  }
+  if (trial.result.objective_value <= feasibilityLimit && seekGoal) {
+    refineTrial(store, objmin, seekGoal.merit);
+    const refined = store.getState().model;
+    if (refined.result.objective_value <= feasibilityLimit && rank(refined) < rank(trial)) trial = refined;
+  }
+  return { trial, trialTermination };
+}
+
 function adoptedSizesMessage(combination) {
   return combination.map(([name, size]) => name + ' set to Standard Size ' + size).join('. ');
 }
@@ -86,38 +130,39 @@ export function postSearch(store, values, objmin, termination, seekGoal) {
   if (targets.length === 0) return { values, termination };
 
   // Try the preferred sizes first so an exact objective tie keeps the preferred combination.
-  const combinations = targets.reduce(
-    (trials, { symbol, sizes }) => trials.flatMap((trial) => sizes.map((size) => [...trial, [symbol.name, size]])),
-    [[]]
-  );
+  const combinations = sizeCombinations(targets);
   const baselineClone = JSON.parse(JSON.stringify(baseline));
   const rank = seekGoal?.rank ?? ((model) => model.result.objective_value);
   const feasible = (model) => model.result.objective_value <= feasibilityLimit;
+  const point = (model) => {
+    const value = (name) => model.symbol_table.find((symbol) => symbol.name === name).value;
+    return {
+      objective: model.result.objective_value,
+      sizes: { Wire_Dia: value('Wire_Dia'), OD_Free: value('OD_Free') },
+      weight: value('Weight')
+    };
+  };
+  const evaluation = {
+    objmin: feasibilityLimit,
+    dimensions: targets.map(({ symbol }) => ({ name: symbol.name, units: symbol.units })),
+    units: Object.fromEntries(['Wire_Dia', 'OD_Free', 'Weight'].map((name) => [
+      name, model.symbol_table.find((symbol) => symbol.name === name).units
+    ])),
+    baseline: point(model),
+    trials: [],
+    selectedTrial: null
+  };
   let best;
   for (const combination of combinations) {
-    store.dispatch(inject(baselineClone));
-    store.dispatch(enableDispatcher());
-    for (const [name, size] of combination) {
-      store.dispatch(changeSymbolValue(name, size));
-      store.dispatch(setSymbolFlag(name, MIN, FIXED));
-      store.dispatch(setSymbolFlag(name, MAX, FIXED));
-    }
-    let trial = store.getState().model;
-    let trialTermination = termination;
-    if (!feasible(trial)) {
-      trialTermination = refineTrial(store, seekGoal ? feasibilityLimit : objmin) ?? termination;
-      trial = store.getState().model;
-    }
-    if (!feasible(trial)) continue;
+    const { trial, trialTermination } = evaluateTrial(store, baselineClone, combination, feasibilityLimit, objmin, termination, seekGoal, rank);
 
-    if (seekGoal) {
-      refineTrial(store, objmin, seekGoal.merit);
-      const refined = store.getState().model;
-      if (feasible(refined) && rank(refined) < rank(trial)) trial = refined;
-    }
+    const trialIndex = evaluation.trials.length;
+    evaluation.trials.push(point(trial));
+    if (!feasible(trial)) continue;
 
     const score = rank(trial);
     if (!best || score < best.score) {
+      evaluation.selectedTrial = trialIndex;
       best = {
         score,
         values: independentInputs(trial).map((symbol) => symbol.value),
@@ -125,6 +170,27 @@ export function postSearch(store, values, objmin, termination, seekGoal) {
         sizeMessage: adoptedSizesMessage(combination)
       };
     }
+  }
+
+  // The additional inspection trials use the same continuous solution as the
+  // original trials. They do not participate in the adoption decision.
+  if (!seekGoal) {
+    const neighborhoodTargets = targets.map(({ symbol }) => ({
+      symbol,
+      sizes: getNeighborhoodSizes(model, symbol)
+    }));
+    const knownPoints = [evaluation.baseline, ...evaluation.trials];
+    evaluation.neighborhood = {
+      axes: neighborhoodTargets.map(({ symbol, sizes }) => ({ name: symbol.name, sizes })),
+      points: sizeCombinations(neighborhoodTargets.map(({ symbol, sizes }) => ({
+        symbol, sizes: sizes.filter((size) => size !== null)
+      }))).map((combination) => {
+        const known = knownPoints.find((entry) => combination.every(([name, size]) => entry.sizes[name] === size));
+        if (known) return known;
+        const { trial } = evaluateTrial(store, baselineClone, combination, feasibilityLimit, objmin, termination, seekGoal, rank);
+        return point(trial);
+      })
+    };
   }
 
   const startingModel = seekGoal?.startingModel;
@@ -141,5 +207,5 @@ export function postSearch(store, values, objmin, termination, seekGoal) {
       };
     }
   }
-  return best ?? { values, termination, sizeMessage: fallbackMessage(targets) };
+  return { ...(best ?? { values, termination, sizeMessage: fallbackMessage(targets) }), evaluation };
 }

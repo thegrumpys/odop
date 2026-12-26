@@ -1164,6 +1164,7 @@ export default function reducers(state = {}, action) {
             ...state.model.result,
             termination_condition: '',
             search_completed: action.payload.search_completed,
+            auto_standard_evaluation: action.payload.auto_standard_evaluation,
           }
         }
       });

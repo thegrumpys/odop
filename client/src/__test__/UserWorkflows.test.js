@@ -279,7 +279,7 @@ test('Alerts row labels show their help on keyboard focus', async () => {
     ['Alerts', 'alerts-help', 'messages produced in response to design changes'],
     ['Auto Fix', 'auto-fix-help', 'enable_auto_fix'],
     ['Auto Search', 'auto-search-help', 'enable_auto_search'],
-    ['Auto Standard', 'auto-standard-size-help', 'nearby standard wire diameters']
+    ['Auto Standard', 'auto-standard-size-help', 'nearby standard sizes']
   ]) {
     const label = Array.from(alertsRow.querySelectorAll('[tabindex="0"]'))
       .find((element) => element.textContent === name);
@@ -392,6 +392,85 @@ test.each(['Min', 'Max'])('Seek %s through the menu changes the chosen value and
   else expect(symbol('PRESSURE').value).toBeGreaterThan(before);
   expect(store.getState().model.result.termination_condition).toMatch(/Seek/);
   expect(store.getState().spinnerSlice.show).toBe(false);
+});
+
+test.each(['manual', 'automatic'])('Auto Standard Plot shows the %s Search baseline and every evaluated size pair', async (source) => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+  await click(div.querySelector('#auto_std_size_wire'));
+  await click(div.querySelector('#auto_std_size_od_free'));
+  if (Boolean(store.getState().model.system_controls.enable_auto_search) !== (source === 'automatic')) {
+    await click(div.querySelector('#auto_search'));
+  }
+  await input('#nvuriv_value_Force_2', '50');
+  if (source === 'automatic') {
+    act(() => document.getElementById('nvuriv_value_Force_2').blur());
+    await settle();
+  } else {
+    await click(document.getElementById('searchButton'));
+  }
+
+  const { auto_standard_evaluation: evaluation } = store.getState().model.result;
+  expect(evaluation.trials).toHaveLength(4);
+  expect(new Set(evaluation.trials.map((point) => point.sizes.Wire_Dia)).size).toBe(2);
+  expect(new Set(evaluation.trials.map((point) => point.sizes.OD_Free)).size).toBe(2);
+  expect(evaluation.baseline.objective).toBeLessThanOrEqual(evaluation.objmin);
+  const adopted = evaluation.selectedTrial === null ? evaluation.baseline : evaluation.trials[evaluation.selectedTrial];
+  expect(adopted.sizes.Wire_Dia).toBe(symbol('Wire_Dia').value);
+  expect(adopted.sizes.OD_Free).toBe(symbol('OD_Free').value);
+  expect(adopted.weight).toBeCloseTo(symbol('Weight').value, 10);
+
+  await click(button('Auto Standard Plot'));
+  const modal = document.querySelector('.modal.show');
+  expect(modal.textContent).toContain('Initial Search');
+  const circles = modal.querySelectorAll('circle');
+  const points = evaluation.neighborhood.points;
+  expect(evaluation.neighborhood.axes.map(({ sizes }) => sizes.length)).toEqual([9, 9]);
+  expect(points).toHaveLength(81);
+  expect(circles).toHaveLength(81);
+  expect(modal.textContent).toContain('Adopted');
+  expect(modal.textContent).not.toContain('Objective Value');
+  expect(modal.textContent).not.toContain('Wire_Dia =');
+  expect(modal.textContent).not.toContain('OD_Free =');
+  for (const [index, point] of points.entries()) {
+    const color = point.objective <= 0 ? 'black'
+      : point.objective <= evaluation.objmin ? '#28a745'
+      : point.objective <= 8 * evaluation.objmin ? '#fd7e14' : '#dc3545';
+    expect(circles[index].getAttribute('fill')).toBe(color);
+    act(() => circles[index].focus());
+    await settle();
+    const tooltip = document.getElementById('auto-standard-point-' + index);
+    expect(tooltip?.textContent).toContain('Objective Value = ' + point.objective.toPrecision(8));
+    expect(tooltip?.textContent).toContain('Wire_Dia = ' + point.sizes.Wire_Dia.toPrecision(8) + ' inch');
+    expect(tooltip?.textContent).toContain('OD_Free = ' + point.sizes.OD_Free.toPrecision(8) + ' inches');
+    expect(tooltip?.textContent).toContain('Weight = ' + point.weight.toPrecision(8) + ' pounds');
+  }
+  await click(button('Close', modal));
+  await input('#nvuriv_value_Force_2', '51');
+  expect(store.getState().model.result.auto_standard_evaluation).toBeUndefined();
+  expect(button('Auto Standard Plot')).toBeNull();
+});
+
+test('Auto Standard Plot is available after Enter invokes Auto Search for the minimum stroke', async () => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+  if (!store.getState().model.system_controls.enable_auto_search) await click(div.querySelector('#auto_search'));
+  await click(div.querySelector('#auto_std_size_wire'));
+  await click(div.querySelector('#auto_std_size_od_free'));
+  await click(div.querySelector('#nvuriv_checkbox_Force_1'));
+  await click(div.querySelector('#nvuriv_checkbox_Force_2'));
+  await click(div.querySelector('#cmnrdv_checkbox_L_Stroke'));
+  await input('#cmnrdv_cmin_L_Stroke', '1.75');
+  const field = document.getElementById('cmnrdv_cmin_L_Stroke');
+  act(() => field.dispatchEvent(new KeyboardEvent('keypress', {
+    key: 'Enter', code: 'Enter', keyCode: 13, charCode: 13, bubbles: true
+  })));
+  await settle();
+
+  expect(store.getState().model.result.search_completed).toBe(true);
+  expect(store.getState().model.result.auto_standard_evaluation.trials).toHaveLength(4);
+  await click(button('Auto Standard Plot'));
+  expect(document.querySelector('.modal.show').querySelectorAll('circle')).toHaveLength(81);
 });
 
 test.each([
