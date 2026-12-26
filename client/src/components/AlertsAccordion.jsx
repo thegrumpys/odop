@@ -172,10 +172,10 @@ export default function AlertsAccordion() {
               <InputGroup as="span" className="w-auto">
                 <OverlayTrigger placement="bottom" overlay={
                   <Tooltip id="auto-fix-help" className="tooltip-lg">
-                    <p>When checked, sets "Fixed" status of Independent Variables whose values are changed by user input.</p>
-                    <p>Applies only to future value changes. Does not affect any existing variables already in "Fixed" status.</p>
-                    <p>The behavior is the same as the File : Preferences enable_auto_fix value.</p>
-                  </Tooltip>}>
+                    <p>When checked, ODOP automatically sets an Independent Variable to Fixed whenever you change its value.</p>
+                    <p>When unchecked, changing an Independent Variable's value leaves its Fixed or Free status unchanged.</p>
+                    <p>This setting applies only to future value changes. Existing Fixed variables remain Fixed.</p>
+                    <p>This setting is equivalent to enable_auto_fix in File : Preferences.</p>                  </Tooltip>}>
                   <InputGroup.Text tabIndex={0}>Auto Fix</InputGroup.Text>
                 </OverlayTrigger>
                 <InputGroup.Checkbox id="auto_fix" aria-label="Checkbox for enabling Auto Fix" onChange={onAutoFixToggle} checked={model_enable_auto_fix} />
@@ -184,17 +184,15 @@ export default function AlertsAccordion() {
               <InputGroup as="span" className="w-auto">
                 <OverlayTrigger placement="bottom" overlay={
                   <Tooltip id="auto-search-help" className="tooltip-lg">
-                  <p>When checked, a Search is automatically triggered when the the user changes a value, the current design is not feasible and the user:</p>
-                  <ul>
-                    <li>pushes the "Enter" key <br/> or</li>
-                    <li>pushes the "Tab" key <br/> or</li>
-                    <li>clicks out of the field containing the changed value</li>
-                  </ul>
-                    <p>Enter <i>AutoSearch</i> in Help lookup (above) for more detail.</p>
-                    <p>When unchecked, the Search feature executes only when a Search (solve) button is pushed or the
-                       Action : Search (solve) menu entry is invoked.</p>
-                    <p>The behavior is the same as the File : Preferences enable_auto_search value.</p>
-                  </Tooltip>}>
+                    <p>When checked, ODOP automatically performs a Search if a value change makes the design infeasible and you:</p>
+                    <ul>
+                      <li>Press Enter or Tab</li>
+                      <li>Click outside the field containing the changed value</li>
+                    </ul>
+                    <p>When unchecked, you must manually initiate a Search using a Search (solve) button or the Action : Search (solve) menu entry.</p>
+                    <p>This setting applies only to future value changes.</p>
+                    <p>This setting is equivalent to enable_auto_search in File : Preferences.</p>
+                    <p>For more information, enter <i>AutoSearch</i> in Help lookup (above).</p>                  </Tooltip>}>
                   <InputGroup.Text tabIndex={0}>Auto Search</InputGroup.Text>
                 </OverlayTrigger>
                 <InputGroup.Checkbox id="auto_search" aria-label="Checkbox for enabling Auto Search" onChange={onAutoSearchToggle} checked={model_enable_auto_search} />
@@ -204,11 +202,10 @@ export default function AlertsAccordion() {
                 <InputGroup as="span" className="w-auto" role="group" aria-label="Auto Standard">
                   <OverlayTrigger placement="bottom" overlay={
                     <Tooltip id="auto-standard-size-help" className="tooltip-lg">
-                      After a feasible Search, ODOP tries nearby standard sizes for the checked variables 
-                      that are Free and have a standard size table. 
-                      When multiple variables are checked and Free, 
-                      ODOP tries combinations of nearby standard sizes and keeps the original feasible result if none of those combinations is feasible. 
-                      <p>Enter <i>AutoStandard</i> in Help lookup (above) for more detail.</p>
+                      <p>After a Search finds a feasible design, ODOP automatically tries nearby standard sizes for each checked variable that is Free and has a standard size table.</p>
+                      <p>If multiple variables qualify, ODOP tries combinations of their nearby standard sizes. If none produces a feasible design, ODOP keeps the original feasible design.</p>
+                      <p>This setting applies only to future value changes.</p>
+                      <p>For more information, enter <i>AutoStandard</i> in Help lookup (above).</p>
                     </Tooltip>}>
                     <InputGroup.Text tabIndex={0}>Auto Standard</InputGroup.Text>
                   </OverlayTrigger>
