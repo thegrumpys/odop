@@ -268,12 +268,22 @@ test('Redux limits DISCRETE to independent-variable lmin', async () => {
   expect(symbol('Wire_Dia').lmax & DISCRETE).toBe(0);
 });
 
-test('Alerts row labels show their help on keyboard focus', async () => {
+test.each(['Advanced', 'Calculator'])('Alerts row labels are styled and show help on keyboard focus in %s', async (view) => {
   await renderApp();
   await newDesign('Spring/Compression');
+  await menu('View', view);
 
   const alertsRow = div.querySelector('.card-header:has(#auto_std_size_wire)');
   expect(alertsRow.querySelector('.fa-info-circle')).toBeNull();
+  for (const text of ['', 'Err', 'Warn', 'Notice', 'Info']) {
+    const alertButton = button(text, alertsRow);
+    expect(alertButton.style.getPropertyValue('--bs-btn-bg')).toBe('#fff');
+    expect(alertButton.style.getPropertyValue('--bs-btn-disabled-bg')).toBe('#fff');
+  }
+  for (const checkboxId of ['auto_std_size_wire', 'auto_std_size_od_free']) {
+    const label = alertsRow.querySelector('#' + checkboxId).labels[0];
+    expect(label.style.backgroundColor).toBe('rgb(232, 232, 232)');
+  }
 
   for (const [name, tooltipId, content] of [
     ['Alerts', 'alerts-help', 'messages produced in response to design changes'],
@@ -284,6 +294,8 @@ test('Alerts row labels show their help on keyboard focus', async () => {
     const label = Array.from(alertsRow.querySelectorAll('[tabindex="0"]'))
       .find((element) => element.textContent === name);
     expect(label).toBeDefined();
+    expect(label.classList.contains('fw-bold')).toBe(true);
+    expect(label.style.backgroundColor).toBe('rgb(232, 232, 232)');
     act(() => label.focus());
     await settle();
     expect(document.getElementById(tooltipId)?.textContent).toContain(content);
@@ -636,6 +648,24 @@ test('direct account URL survives remount and a regular user cannot open admin p
   await renderApp();
   expect(div.textContent).not.toContain('User Manager');
   expect(div.querySelector('input[type="email"]')).toBeNull();
+});
+
+test('reloading User Manager after session expiration offers sign-in', async () => {
+  window.history.replaceState({}, '', '/admin/user-manager');
+  axios.get.mockResolvedValueOnce({ data: { authState: { ...account, isAdmin: true } } });
+  await renderApp();
+  expect(div.querySelector('h1').textContent).toBe('User Manager');
+
+  act(() => root.unmount());
+  root = createRoot(div);
+  signedIn = false;
+  await renderApp();
+  expect(window.location.pathname).toBe('/admin/user-manager');
+  expect(div.textContent).toContain('Sign in to access User Manager.');
+  expect(div.querySelector('h1')).toBeNull();
+  await click(div.querySelector('a[href="/login"]'));
+  expect(window.location.pathname).toBe('/login');
+  expect(div.textContent).toContain('Sign in to ODOP');
 });
 
 test('invalid credentials display an error and keep the user on the sign-in page', async () => {

@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate, Link } from "react-router-dom";
 import { useState, useEffect, useRef } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { load, loadInitialState, changeUser, changeName, restoreAutoSave, deleteAutoSave } from "../store/actions";
@@ -173,7 +173,16 @@ export default function App() {
           <Route path="/confirm" element={<ConfirmPage />} />
           <Route path="/resend-confirmation" element={<ResendConfirmationPage />} />
           <Route path="/resend-change-password" element={<ResendChangePasswordPage />} />
-          <Route path="/admin/user-manager" element={<RequireAuth><RequireAdmin><AdminUserManagerPage /></RequireAdmin></RequireAuth>} />
+          <Route path="/admin/user-manager" element={
+            <RequireAuth signedOutFallback={
+              <Alert variant="info" className="container mt-5">
+                <p>Sign in to access User Manager.</p>
+                <Link className="alert-link" to="/login">Sign In</Link>
+              </Alert>
+            }>
+              <RequireAdmin><AdminUserManagerPage /></RequireAdmin>
+            </RequireAuth>
+          } />
           <Route path="/admin/cleanup-expired-tokens" element={<RequireAuth><RequireAdmin><AdminCleanupExpiredTokens /></RequireAdmin></RequireAuth>} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
           <Route path="/change-password" element={<ChangePasswordPage />} />
