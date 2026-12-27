@@ -448,23 +448,22 @@ ___
 
 ## Action : Select Size...   
 
- The Action : Select Size menu item searches a table for standard sizes nearest 
- to the current value of the designated Independent Variable. 
+The **Action : Select Size...** menu opens a dialog for selecting a standard size associated with an Independent Variable.
+Choose the variable in **Select size type**. The **Select size from** label identifies the current standard-size table,
+and the dropdown lists its sizes with feasibility colors obtained from trial Searches.
+The selected size also displays its calculated feasibility color.
 
- If the user selects a standard size from the table, that value will be 
- established for the selected Independent Variable, which is then put in 
- "Fixed" status.  The user should then execute a Search to obtain 
- corresponding values for the other Independent Variables. 
-  
- If the currently active design type does not provide a standard size table,
- The Action : Select Size ... menu item will be disabled.
- 
- In ODOP:Spring, selecting a new value of Wire_Dia automatically 
- incorporates selection from the appropriate (US, metric) standard size table and 
- automatically puts the selected value in Fixed status. 
+If you select a standard size and click **Select**, that value is established for the selected Independent Variable,
+which is then put in Fixed status. Use Search to obtain corresponding values for the remaining Free variables.
+Auto Search may perform this adjustment automatically when the changed design is infeasible.
 
-See also:   
- - [Spring Design - Select Wire Size](SpringDesign/selectSizeCatalog.html)   
+The menu is disabled when the current design type has no standard-size table for selection.
+In ODOP:Spring, the available wire diameter table depends on the selected material and the design units.
+
+See also:
+ - [Selecting a Standard Size](/docs/Help/SpringDesign/selectSizeCatalog.html#stdSize)
+ - [Feasibility colors of standard sizes](/docs/Help/SpringDesign/selectSizeCatalog.html#sizeColors)
+ - [Auto Standard](/docs/Help/autoFixSearchStdSize.html#AutoStdSize)
 
 ___
 

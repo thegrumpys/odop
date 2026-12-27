@@ -100,16 +100,31 @@ and will not get a standard size.
  - It is possible for the search to produce a feasible result with a non-standard size 
  where the adjacent standard sizes are not feasible.  In this case, the result will not get a standard size.  
 
-To control the Auto Standard feature, use the checkboxes in the Alerts row in Advanced View or Calculator View.
-Each checkbox is saved with its variable in the design and defaults to off. 
+### Enabling Auto Standard
+
+The **Auto Standard** control appears in the Alerts row in both Advanced View and Calculator View
+when the design type provides standard-size tables. For spring designs, `Wire_Dia` is the primary setting.
+
+- Click the `Wire_Dia` checkbox to enable or disable automatic wire sizing immediately.
+- Click the `Wire_Dia` name or the dropdown arrow to open the list of standard-size variables.
+  The dropdown provides independent checkboxes for `Wire_Dia` and `OD_Free` (outside diameter).
+  The `Wire_Dia` checkbox in the dropdown and the one in the Alerts row control the same setting.
+- Check either variable or both. An unavailable standard-size table disables its checkbox.
+  A design type without standard-size tables, such as Piston-Cylinder or Solid, omits the Auto Standard control.
+
+![Auto Standard dropdown showing the Wire_Dia and OD_Free checkboxes in the Alerts row](/docs/Help/img/AutoStandardDropdownUS.png "Auto Standard controls for a US Compression spring")
+
+Each checkbox is saved with its variable in the design and defaults to off in a new design.
 A Fixed variable keeps its checkbox setting for when it becomes Free again.
-When multiple variables are enabled and Free, 
+Enabling a checkbox applies to future Search and Seek operations.
+When multiple variables are enabled and Free,
 ODOP tries combinations of nearby standard sizes and keeps the original feasible result if none of those combinations is feasible.
 
 The ODOP Seek feature also tries nearby standard sizes after its continuous optimization. 
 It ranks feasible standard-size results by the Seek target and can keep a better feasible standard-size starting design.  
  
 See Also: 
+ - [Selecting sizes and interpreting their feasibility colors in both views](/docs/Help/SpringDesign/selectSizeCatalog.html#stdSize)
  - [Action : Select Size menu](/docs/Help/menus.html#ActionSelectSize)  
  - [Prop_Calc_Method](/docs/Help/SpringDesign/advancedSpringOperations.html#Prop_Calc_Method)  
  - [Terminology Independent Variables](/docs/Help/terminology.html#independentVar)  

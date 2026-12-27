@@ -108,31 +108,20 @@ Alert entry #S54
 ## Wire_Dia Non-standard 
 The current value of wire diameter (`Wire_Dia`) is not a standard (preferred) value for the selected material.  
 
-Multiple standard wire size tables are built-in to the ODOP:Spring software.
- - A single table provides standard metric sizes for all materials. 
- - When working in US Customary units, different materials have unique standard wire size tables.  
-
-<!--- check this 
-### Accessing Standard Wire Sizes  
-### - When Auto Standard is enabled:
-{Note: Provide advice to maintain Wire_Dia in Free status 
-will be provided once the code implementation is complete.}
-
-### - When Auto Standard is disabled:
- - **Advanced View**: Access the standard-size table through the Action : Select Size... menu. 
- - **Calculator View**: Click on the Wire_Dia field to display a modal dialog box that provides a 
- drop-down selection of standard wire sizes available for the selected material.  
-  --> 
+Multiple standard wire size tables are built into ODOP:Spring for US Customary and metric units.
+The selected material determines which wire diameter table is used.
 
 ### Setting a standard wire size
- - **Advanced View**: Access the standard-size table through the Action : Select Size... menu. 
- - **Calculator View**: Click on the `Wire_Dia` field to display a modal dialog box that provides a 
- drop-down selection of standard wire sizes available for the selected material.  
 
+- To let ODOP attempt standard wire sizes during Search or Seek, enable `Wire_Dia` in the Auto Standard control
+  in the Alerts row. Leave the diameter Free for automatic sizing.
+- **Advanced View** or **Calculator View**: Use **Action : Select Size...** to view the current table name
+  and the feasibility-colored standard sizes for `Wire_Dia`.
+- **Calculator View**: Click the `Wire_Dia` field and choose **Select std size from** the appropriate table
+  to display the colored size dropdown in the Value field.
 
-See also: 
- - [Auto Fix, Auto Search](/docs/Help/autoFixSearchStdSize.html)
-<!---  - [Auto Fix, Auto Search, Auto Standard](/docs/Help/autoFixSearchStdSize.html#AutoStdSize)   -->
+See also:
+ - [Auto Standard](/docs/Help/autoFixSearchStdSize.html#AutoStdSize)
  - [Select Size and Select Catalog](/docs/Help/SpringDesign/selectSizeCatalog.html)  
 
 ___

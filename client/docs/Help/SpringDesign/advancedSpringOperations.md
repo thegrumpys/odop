@@ -157,20 +157,16 @@ For both US Customary units and metric units, different materials have unique st
 When comparing US versus metric, 
 the tables are not a simple conversion of diameter values, rather they reflect regional availability.  
 
-<!--- check this 
-### Accessing Standard Wire Sizes  
-### - When Auto Standard is enabled:
-{Note: Provide advice to maintain Wire_Dia in Free status 
-will be provided once the code implementation is complete.}
+### Accessing standard wire sizes
 
-### - When Auto Standard is disabled:
-  --> 
-### Setting a standard wire size
- - **Advanced View**: Access the standard-size table through the Action : Select Size... menu. 
- - **Calculator View**: Click on the `Wire_Dia` field to display a modal dialog box that provides a 
- drop-down selection of standard wire sizes available for the selected material.  
+- Enable `Wire_Dia` in the Alerts row's [Auto Standard](/docs/Help/autoFixSearchStdSize.html#AutoStdSize) control
+  to let Search and Seek attempt standard wire sizes while the diameter is Free.
+- **Advanced View** or **Calculator View**: Open **Action : Select Size...**, choose `Wire_Dia`,
+  and select a diameter from the feasibility-colored list under the current table name.
+- **Calculator View**: Click the `Wire_Dia` value field and choose **Select std size from** the named table
+  to display the same standard-size choices in the Value dropdown.
 
-See also: [Auto Standard](/docs/Help/autoFixSearchStdSize.html)  
+See [Selecting a Standard Size](selectSizeCatalog.html#stdSize) for details and color meanings.
 
 ### Historical Background of Wire Gauges  
 In the United States, the evolution of standard or preferred wire sizes began in the early 19th century 

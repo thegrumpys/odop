@@ -4,6 +4,8 @@ Alerts are informational messages that are produced as you change the values of 
  
 ![Alert panel](/docs/Help/img/AlertPanel.png "Alert panel")   
 
+For information about the automatic design controls in the Alerts row, see [Auto Fix, Auto Search, Auto Standard](/docs/Help/autoFixSearchStdSize.html).
+
 Press Alert buttons on the main pages (Advanced and Calculator Views) 
 to see an alert presentation that is organized by severity: 
 Severity | Content                                          | Font  

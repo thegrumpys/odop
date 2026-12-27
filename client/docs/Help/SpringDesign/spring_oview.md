@@ -276,12 +276,10 @@ to have ODOP:Spring select values for the free Independent Variables that reduce
 
 Typically, the process of designing a completely new spring should start 
 with (at least) `Wire_Dia` and `Coils_T` in free status. 
-Once a feasible design is established, 
-the **Action : Select Size** menu item can be used to select 
-the nearest standard wire size from the appropriate standard sizes table. 
-After the selection, an additional search should be executed to 
-adjust values of the remaining Independent Variables to compensate for 
-the change in `Wire_Dia`. 
+Enable `Wire_Dia` in the [Auto Standard](/docs/Help/autoFixSearchStdSize.html#AutoStdSize) control
+in the Alerts row to let Search attempt a feasible standard wire diameter while keeping it Free.
+To choose a standard size manually, use **Action : Select Size** to inspect the feasibility-colored options in the appropriate table.
+After making a manual selection, use Search as needed to adjust the remaining Free Independent Variables to compensate for the change in `Wire_Dia`.
 
 Additional information on operating techniques is presented in the 
 documentation sections [Introduction](/docs/Help/introduction.html), 
