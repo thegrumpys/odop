@@ -1,14 +1,20 @@
 import React, { act } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Provider } from 'react-redux';
+import { legacy_createStore as createStore, applyMiddleware } from 'redux';
 import App from '../components/App';
 import { AuthProvider } from '../components/AuthProvider';
 import Spinner from '../components/Spinner';
 import Message from '../components/Message';
 import store from '../store/store';
-import { inject, enableDispatcher, setSymbolFlag } from '../store/actions';
+import reducers from '../store/reducers';
+import dispatcher from '../store/middleware/dispatcher';
+import { search as invokeSearch } from '../store/middleware/search';
+import { inject, enableDispatcher, setSymbolFlag, changeSymbolValue, fixSymbolValue } from '../store/actions';
 import { CONSTRAINED, DISCRETE, FIXED, MIN, MAX } from '../store/actionTypes';
 import { initialSystemControls } from '../initialSystemControls';
+import { feasibilityColors, getFeasibilityCategory } from '../components/FeasibilityIndicator';
+import { getSizeColors } from '../designtypes/Spring/Compression/size';
 import axios from '../axiosConfig';
 import config from '../config';
 
@@ -108,6 +114,15 @@ async function menu(name, item) {
   await click(Array.from(div.querySelectorAll('.dropdown-menu.show .dropdown-item')).find((entry) => entry.textContent === item));
 }
 
+async function toggleAutoStandardOutside() {
+  const toggle = div.querySelector('#auto_std_size_options button');
+  if (toggle.getAttribute('aria-expanded') === 'false') await click(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('true');
+  await click(div.querySelector('#auto_std_size_od_free').labels[0]);
+  await click(toggle);
+  expect(toggle.getAttribute('aria-expanded')).toBe('false');
+}
+
 async function input(selector, value) {
   const element = document.querySelector(selector);
   expect(element).not.toBeNull();
@@ -191,6 +206,7 @@ test.each(['Spring/Compression', 'Spring/Extension', 'Spring/Torsion'])(
 test.each(['Piston-Cylinder', 'Solid'])('File Preferences hides Auto Standard for %s', async (type) => {
   await renderApp();
   await newDesign(type);
+  expect(div.querySelector('#auto_std_size_options')).toBeNull();
   await menu('File', 'Preferences…');
 
   const preferences = document.querySelector('.modal.show');
@@ -201,10 +217,58 @@ test.each(['Piston-Cylinder', 'Solid'])('File Preferences hides Auto Standard fo
   expect(preferences.textContent).not.toContain('enable_auto_std_wire_dia');
 });
 
+test('Auto Standard discovers size tables declared by a non-spring design type', async () => {
+  const sizeModule = require('../designtypes/Piston-Cylinder/size');
+  const tables = { THICKNESS: [0.04, 0.05], RADIUS: [0.45, 0.5] };
+  const types = jest.spyOn(sizeModule, 'getSizeTypes').mockReturnValue(Object.keys(tables));
+  const entries = jest.spyOn(sizeModule, 'getSizeEntries').mockImplementation((name, symbols) => {
+    const current = symbols.find((entry) => entry.name === name).value;
+    return tables[name].map((value) => [value, String(value), value === current]);
+  });
+  try {
+    await renderApp();
+    const toggle = div.querySelector('#auto_std_size_options button');
+    expect(toggle.textContent).toBe('THICKNESS');
+    expect(Array.from(div.querySelectorAll('#auto_std_size_options_menu label'), (label) => label.textContent))
+      .toEqual(['THICKNESS', 'RADIUS']);
+    await click(div.querySelector('#auto_std_size_thickness'));
+    expect(symbol('THICKNESS').lmin & DISCRETE).toBe(DISCRETE);
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await click(toggle);
+    await click(div.querySelector('#auto_std_size_radius'));
+    await click(toggle);
+    expect(symbol('RADIUS').lmin & DISCRETE).toBe(DISCRETE);
+
+    await input('#cmxrdv_cmax_STRESS', '10000');
+    await click(document.getElementById('searchButton'));
+    const { auto_standard_evaluation: evaluation, objective_value } = store.getState().model.result;
+    expect(objective_value).toBeLessThanOrEqual(initialSystemControls.objmin);
+    expect(evaluation.dimensions.map(({ name }) => name)).toEqual(['THICKNESS', 'RADIUS']);
+    expect(Object.keys(evaluation.baseline.sizes)).toEqual(['THICKNESS', 'RADIUS']);
+    expect(evaluation.baseline.weight).toBeUndefined();
+    expect(tables.THICKNESS).toContain(symbol('THICKNESS').value);
+    expect(tables.RADIUS).toContain(symbol('RADIUS').value);
+    await click(button('Auto Standard Plot'));
+    expect(document.querySelector('.modal.show').textContent).toContain('THICKNESS');
+    expect(document.querySelector('.modal.show').textContent).toContain('RADIUS');
+    await click(button('Close', document.querySelector('.modal.show')));
+    await menu('Action', 'Seek (optimize)…');
+    await input('.modal.show select', 'PRESSURE');
+    await click(button('Min', document.querySelector('.modal.show')));
+    await click(button('Seek', document.querySelector('.modal.show')));
+    expect(store.getState().model.result.auto_standard_evaluation.operation).toBe('Seek');
+    expect(tables.THICKNESS).toContain(symbol('THICKNESS').value);
+    expect(tables.RADIUS).toContain(symbol('RADIUS').value);
+  } finally {
+    entries.mockRestore();
+    types.mockRestore();
+  }
+});
+
 test('Auto Standard is available with a standard material', async () => {
   await renderApp();
   await newDesign('Spring/Compression');
-  const wire = () => div.querySelector('#auto_std_size_wire');
+  const wire = () => div.querySelector('#auto_std_size_wire_dia');
   const outside = () => div.querySelector('#auto_std_size_od_free');
 
   await input('#nvurci_value_Prop_Calc_Method', '2');
@@ -222,7 +286,7 @@ test('Auto Standard disables Wire_Dia for a wire table with only a header', asyn
   try {
     await renderApp();
     await newDesign('Spring/Compression');
-    expect(div.querySelector('#auto_std_size_wire').disabled).toBe(true);
+    expect(div.querySelector('#auto_std_size_wire_dia').disabled).toBe(true);
     expect(div.querySelector('#auto_std_size_od_free').disabled).toBe(false);
   } finally {
     wireTable.push(...standardSizes);
@@ -232,19 +296,35 @@ test('Auto Standard disables Wire_Dia for a wire table with only a header', asyn
 test('Auto Standard flags survive view changes and autosave', async () => {
   await renderApp();
   await newDesign('Spring/Compression');
-  const wire = () => div.querySelector('#auto_std_size_wire');
+  const wire = () => div.querySelector('#auto_std_size_wire_dia');
+  const menuWire = () => div.querySelector('#auto_std_size_wire_dia_menu');
+  const sizeOptions = () => div.querySelector('#auto_std_size_options_menu');
+  expect(Array.from(sizeOptions().querySelectorAll('label'), (label) => label.textContent)).toEqual(['Wire_Dia', 'OD_Free']);
   const outside = () => div.querySelector('#auto_std_size_od_free');
   expect(wire().checked).toBe(false);
+  expect(menuWire().checked).toBe(false);
+  expect(wire().closest('.dropdown-menu')).toBeNull();
   expect(outside().checked).toBe(false);
+  expect(outside().closest('.dropdown-menu').classList.contains('show')).toBe(false);
 
   await click(div.querySelector('#cmnriv_checkbox_Wire_Dia'));
-  await click(wire().labels[0]);
+  await click(wire());
+  expect(sizeOptions().classList.contains('show')).toBe(false);
   expect(symbol('Wire_Dia').lmin).toBe(CONSTRAINED | DISCRETE);
+  expect(menuWire().checked).toBe(true);
   expect(outside().checked).toBe(false);
 
   await menu('View', 'Calculator');
   expect(wire().checked).toBe(true);
-  await click(outside().labels[0]);
+  expect(menuWire().checked).toBe(true);
+  const toggle = div.querySelector('#auto_std_size_options button');
+  await click(toggle);
+  await click(menuWire().labels[0]);
+  expect(wire().checked).toBe(false);
+  await click(menuWire().labels[0]);
+  expect(wire().checked).toBe(true);
+  await click(toggle);
+  await toggleAutoStandardOutside();
   const { model } = JSON.parse(localStorage.getItem('autosave'));
   expect(model.symbol_table.find((entry) => entry.name === 'Wire_Dia').lmin).toBe(CONSTRAINED | DISCRETE);
   expect(model.symbol_table.find((entry) => entry.name === 'OD_Free').lmin & DISCRETE).toBe(DISCRETE);
@@ -252,8 +332,9 @@ test('Auto Standard flags survive view changes and autosave', async () => {
   await menu('File', 'Preferences…');
   expect(document.querySelector('.modal.show').textContent).not.toMatch(/enable_auto_std_/);
   await click(button('Cancel', document.querySelector('.modal.show')));
-  await click(wire().labels[0]);
+  await click(wire());
   expect(symbol('Wire_Dia').lmin).toBe(CONSTRAINED);
+  expect(menuWire().checked).toBe(false);
   expect(outside().checked).toBe(true);
 });
 
@@ -273,14 +354,15 @@ test.each(['Advanced', 'Calculator'])('Alerts row labels are styled and show hel
   await newDesign('Spring/Compression');
   await menu('View', view);
 
-  const alertsRow = div.querySelector('.card-header:has(#auto_std_size_wire)');
+  const alertsRow = div.querySelector('.card-header:has(#auto_std_size_wire_dia)');
   expect(alertsRow.querySelector('.fa-info-circle')).toBeNull();
   for (const text of ['', 'Err', 'Warn', 'Notice', 'Info']) {
     const alertButton = button(text, alertsRow);
     expect(alertButton.style.getPropertyValue('--bs-btn-bg')).toBe('#fff');
     expect(alertButton.style.getPropertyValue('--bs-btn-disabled-bg')).toBe('#fff');
   }
-  for (const checkboxId of ['auto_std_size_wire', 'auto_std_size_od_free']) {
+  expect(alertsRow.querySelector('#auto_std_size_options').style.backgroundColor).toBe('rgb(232, 232, 232)');
+  for (const checkboxId of ['auto_std_size_wire_dia_menu', 'auto_std_size_od_free']) {
     const label = alertsRow.querySelector('#' + checkboxId).labels[0];
     expect(label.style.backgroundColor).toBe('rgb(232, 232, 232)');
   }
@@ -308,7 +390,7 @@ test('the Message row explains why Auto Standard skips a fixed wire diameter', a
 
   const message = () => div.querySelector('#Message').nextElementSibling.textContent;
   const explanation = 'Auto Standard skipped for Wire_Dia because it is fixed.';
-  await click(div.querySelector('#auto_std_size_wire'));
+  await click(div.querySelector('#auto_std_size_wire_dia'));
   expect(message()).not.toContain(explanation);
   await click(div.querySelector('#nvuriv_checkbox_Wire_Dia'));
   expect(symbol('Wire_Dia').lmin).toBe(FIXED | DISCRETE);
@@ -317,7 +399,7 @@ test('the Message row explains why Auto Standard skips a fixed wire diameter', a
   await menu('View', 'Calculator');
   expect(message()).toContain(explanation);
   await menu('View', 'Advanced');
-  await click(div.querySelector('#auto_std_size_wire'));
+  await click(div.querySelector('#auto_std_size_wire_dia'));
   expect(symbol('Wire_Dia').lmin).toBe(FIXED);
   await click(div.querySelector('#nvuriv_checkbox_Wire_Dia'));
   expect(symbol('Wire_Dia').lmin & DISCRETE).toBe(0);
@@ -409,8 +491,8 @@ test.each(['Min', 'Max'])('Seek %s through the menu changes the chosen value and
 test.each(['manual', 'automatic'])('Auto Standard Plot shows the %s Search baseline and every evaluated size pair', async (source) => {
   await renderApp();
   await newDesign('Spring/Compression');
-  await click(div.querySelector('#auto_std_size_wire'));
-  await click(div.querySelector('#auto_std_size_od_free'));
+  await click(div.querySelector('#auto_std_size_wire_dia'));
+  await toggleAutoStandardOutside();
   if (Boolean(store.getState().model.system_controls.enable_auto_search) !== (source === 'automatic')) {
     await click(div.querySelector('#auto_search'));
   }
@@ -467,8 +549,8 @@ test('Auto Standard Plot is available after Enter invokes Auto Search for the mi
   await renderApp();
   await newDesign('Spring/Compression');
   if (!store.getState().model.system_controls.enable_auto_search) await click(div.querySelector('#auto_search'));
-  await click(div.querySelector('#auto_std_size_wire'));
-  await click(div.querySelector('#auto_std_size_od_free'));
+  await click(div.querySelector('#auto_std_size_wire_dia'));
+  await toggleAutoStandardOutside();
   await click(div.querySelector('#nvuriv_checkbox_Force_1'));
   await click(div.querySelector('#nvuriv_checkbox_Force_2'));
   await click(div.querySelector('#cmnrdv_checkbox_L_Stroke'));
@@ -485,14 +567,169 @@ test('Auto Standard Plot is available after Enter invokes Auto Search for the mi
   expect(document.querySelector('.modal.show').querySelectorAll('circle')).toHaveLength(81);
 });
 
+function optionColors(selector) {
+  return Array.from(document.querySelector(selector).options, (option) => [Number(option.value), option.style.color]);
+}
+
+function expectSelectedSizeColor(selector) {
+  const select = document.querySelector(selector);
+  expect(select.style.color).not.toBe('');
+  expect(select.style.color).toBe(select.selectedOptions[0].style.color);
+}
+
+function expectSizeColors(selector, state, name) {
+  expectSelectedSizeColor(selector);
+  const choices = optionColors(selector);
+  expect(choices.length).toBeGreaterThan(1);
+  const trialStore = createStore(reducers, state, applyMiddleware(dispatcher));
+  const { objmin } = state.model.system_controls;
+  let changedCount = 0;
+  for (const [value, color] of choices) {
+    trialStore.dispatch(inject(state));
+    trialStore.dispatch(enableDispatcher());
+    trialStore.dispatch(fixSymbolValue(name, value));
+    const initialCategory = getFeasibilityCategory(trialStore.getState().model.result.objective_value, objmin);
+    invokeSearch(trialStore, objmin);
+    const model = trialStore.getState().model;
+    expect(model.symbol_table.find((entry) => entry.name === name).value).toBe(value);
+    const category = getFeasibilityCategory(model.result.objective_value, objmin);
+    if (category !== initialCategory) changedCount++;
+    const expected = document.createElement('option');
+    expected.style.color = feasibilityColors[category];
+    expect(color).toBe(expected.style.color);
+  }
+  return changedCount;
+}
+
+test('Select Size colors each size from the opening design and refreshes only when reopened', async () => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+  const initial = store.getState();
+  await menu('Action', 'Select Size…');
+  expect(expectSizeColors('#sizeEntrySelect', initial, 'Wire_Dia')).toBeGreaterThan(0);
+  const wireColors = optionColors('#sizeEntrySelect');
+  expect(new Set(wireColors.map(([, color]) => color)).size).toBeGreaterThan(1);
+  const wireSelect = document.querySelector('#sizeEntrySelect');
+  const originalColor = wireSelect.style.color;
+  const [differentWire] = wireColors.find(([, color]) => color !== originalColor);
+  await input('#sizeEntrySelect', String(differentWire));
+  expectSelectedSizeColor('#sizeEntrySelect');
+  expect(wireSelect.style.color).not.toBe(originalColor);
+  await input('#sizeTypeSelect', 'OD_Free');
+  expectSizeColors('#sizeEntrySelect', initial, 'OD_Free');
+  const outsideColors = optionColors('#sizeEntrySelect');
+  expect(store.getState().model).toBe(initial.model);
+
+  act(() => store.dispatch(changeSymbolValue('Force_2', 200)));
+  await settle();
+  expect(optionColors('#sizeEntrySelect')).toEqual(outsideColors);
+  expectSelectedSizeColor('#sizeEntrySelect');
+  await input('#sizeTypeSelect', 'Wire_Dia');
+  expect(optionColors('#sizeEntrySelect')).toEqual(wireColors);
+  expectSelectedSizeColor('#sizeEntrySelect');
+  await click(button('Cancel', document.querySelector('.modal.show')));
+  const changed = store.getState();
+  await menu('Action', 'Select Size…');
+  expectSizeColors('#sizeEntrySelect', changed, 'Wire_Dia');
+  expect(optionColors('#sizeEntrySelect')).not.toEqual(wireColors);
+  expect(store.getState().model).toBe(changed.model);
+});
+
+test('Calculator wire size dropdown colors each size without editing the model or refreshing on edits', async () => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+  await menu('View', 'Calculator');
+  const initial = store.getState();
+  const wireField = () => document.querySelector('#sn_Wire_Dia + td input');
+  await click(wireField());
+  await click(document.querySelector('.modal.show input[name="value_input"]'));
+  expect(expectSizeColors('#svwd_Wire_Dia', initial, 'Wire_Dia')).toBeGreaterThan(0);
+  const colors = optionColors('#svwd_Wire_Dia');
+  expect(new Set(colors.map(([, color]) => color)).size).toBeGreaterThan(1);
+  expect(store.getState().model).toBe(initial.model);
+  const wireSelect = document.querySelector('#svwd_Wire_Dia');
+  const [differentWire] = colors.find(([, color]) => color !== wireSelect.style.color);
+  const originalColor = wireSelect.style.color;
+  await input('#svwd_Wire_Dia', String(differentWire));
+  expectSelectedSizeColor('#svwd_Wire_Dia');
+  expect(wireSelect.style.color).not.toBe(originalColor);
+  const selectedColors = optionColors('#svwd_Wire_Dia');
+
+  act(() => store.dispatch(changeSymbolValue('Force_2', 200)));
+  await settle();
+  expect(optionColors('#svwd_Wire_Dia')).toEqual(selectedColors);
+  expectSelectedSizeColor('#svwd_Wire_Dia');
+  await click(button('Close', document.querySelector('.modal.show')));
+  const changed = store.getState();
+  await click(wireField());
+  expectSizeColors('#svwd_Wire_Dia', changed, 'Wire_Dia');
+  expect(optionColors('#svwd_Wire_Dia')).not.toEqual(selectedColors);
+  expect(store.getState().model).toBe(changed.model);
+});
+
+test('Dropdown Search honors other enabled Auto Standard sizes and leaves the live design intact', async () => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+  await click(div.querySelector('#auto_std_size_wire_dia'));
+  await toggleAutoStandardOutside();
+  await click(div.querySelector('#nvuriv_checkbox_Force_1'));
+  await click(div.querySelector('#nvuriv_checkbox_Force_2'));
+  const state = store.getState();
+  const { objmin } = state.model.system_controls;
+  const entries = [[0.106], [0.109], [0.112]];
+  const colors = getSizeColors(state, 'Wire_Dia', entries);
+  const trialStore = createStore(reducers, state, applyMiddleware(dispatcher));
+  for (const [value] of entries) {
+    trialStore.dispatch(inject(state));
+    trialStore.dispatch(enableDispatcher());
+    trialStore.dispatch(fixSymbolValue('Wire_Dia', value));
+    invokeSearch(trialStore, objmin);
+    const model = trialStore.getState().model;
+    expect(model.symbol_table.find((entry) => entry.name === 'Wire_Dia').value).toBe(value);
+    expect(model.symbol_table.find((entry) => entry.name === 'Force_1').value).toBe(symbol('Force_1').value);
+    expect(model.symbol_table.find((entry) => entry.name === 'Force_2').value).toBe(symbol('Force_2').value);
+    expect(colors.get(value)).toBe(feasibilityColors[getFeasibilityCategory(model.result.objective_value, objmin)]);
+  }
+  expect(store.getState().model).toBe(state.model);
+});
+
+test('Auto Standard Plot shows the Seek Min Wire_Dia evaluation', async () => {
+  await renderApp();
+  await newDesign('Spring/Compression');
+  await click(div.querySelector('#auto_std_size_wire_dia'));
+  await toggleAutoStandardOutside();
+  await click(div.querySelector('#nvuriv_checkbox_Force_1'));
+  await click(div.querySelector('#nvuriv_checkbox_Force_2'));
+  await click(div.querySelector('#cmnrdv_checkbox_L_Stroke'));
+  await input('#cmnrdv_cmin_L_Stroke', '1.75');
+  await click(document.getElementById('searchButton'));
+  await menu('Action', 'Seek (optimize)…');
+  await input('.modal.show select', 'Wire_Dia');
+  await click(button('Min', document.querySelector('.modal.show')));
+  await click(button('Seek', document.querySelector('.modal.show')));
+
+  const evaluation = store.getState().model.result.auto_standard_evaluation;
+  expect(evaluation.operation).toBe('Seek');
+  const adopted = evaluation.adopted ?? (evaluation.selectedTrial === null ? evaluation.baseline : evaluation.trials[evaluation.selectedTrial]);
+  expect(adopted.sizes.Wire_Dia).toBe(symbol('Wire_Dia').value);
+  expect(adopted.sizes.OD_Free).toBe(symbol('OD_Free').value);
+  expect(adopted.weight).toBeCloseTo(symbol('Weight').value, 10);
+  await click(button('Auto Standard Plot'));
+  const modal = document.querySelector('.modal.show');
+  expect(modal.textContent).toContain('Auto Standard Seek Evaluation');
+  expect(modal.textContent).toContain('Initial Seek');
+  expect(modal.textContent).toContain('Adopted');
+  expect(modal.querySelectorAll('circle')).toHaveLength(evaluation.neighborhood.points.length);
+});
+
 test.each([
   ['Wire_Dia only', false],
   ['Wire_Dia and OD_Free', true]
 ])('Seek Min Weight honors Auto Standard for %s with fixed forces and a 1.75-inch minimum stroke', async (_, enableOutside) => {
   await renderApp();
   await newDesign('Spring/Compression');
-  await click(div.querySelector('#auto_std_size_wire'));
-  if (enableOutside) await click(div.querySelector('#auto_std_size_od_free'));
+  await click(div.querySelector('#auto_std_size_wire_dia'));
+  if (enableOutside) await toggleAutoStandardOutside();
   await click(div.querySelector('#nvuriv_checkbox_Force_1'));
   await click(div.querySelector('#nvuriv_checkbox_Force_2'));
   await click(div.querySelector('#cmnrdv_checkbox_L_Stroke'));

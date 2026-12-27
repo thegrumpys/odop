@@ -13,11 +13,11 @@ export function getWireDiaRange(st) {
     return { min: Math.min(...sizes), max: Math.max(...sizes) };
 }
 
-export function getSizeTypes(st) {
+export function getSizeTypes(st, { includeUnavailable = false } = {}) {
 //    console.log('getSizeTypes','st=',st);
     const prop_calc_method = st[o.Prop_Calc_Method];
 //    console.log('getSizeTypes','prop_calc_method=',prop_calc_method);
-    if (prop_calc_method.value === 1) {
+    if (includeUnavailable || prop_calc_method.value === 1) {
       var result = [
           'Wire_Dia', // Default
           'OD_Free'
@@ -129,3 +129,5 @@ export function getSizeEntries(type, st, { includeNonStandard = true } = {}) {
 //    console.log('getSizeEntries result=',result);
     return result;
 }
+
+export { getSizeColors } from '../../size';

@@ -2,11 +2,11 @@ import { MIN, MAX, CONSTRAINED, FIXED } from '../actionTypes';
 import { inject, changeInputSymbolValues, changeResultTerminationCondition, changeResultSearchCompleted } from '../actions';
 import { patsh } from './patsh';
 import { shadow_store } from '../store';
-import { getDiscreteSizeSymbols } from '../../designtypes/standardSizes';
+import { getDiscreteSizeSymbols } from '../../designtypes/size';
 import { postSearch } from './postSearch';
 
 // Search
-export function search(store, objmin, merit) {
+export function search(store, objmin, merit, { includeNeighborhood = true } = {}) {
 //    console.log('Search occurred');
 //    console.log('Entering search store=',store,'objmin=',objmin,'merit=',merit);
 //    console.trace();
@@ -77,7 +77,7 @@ export function search(store, objmin, merit) {
     var ncode = ncode_1;
     let evaluation;
     if (!merit && getDiscreteSizeSymbols(store_state.model.symbol_table).some((symbol) => !(symbol.lmin & FIXED))) {
-      const result = postSearch(shadow_store, p, objmin, ncode);
+      const result = postSearch(shadow_store, p, objmin, ncode, undefined, { includeNeighborhood });
       p = result.values;
       evaluation = result.evaluation;
       ncode = result.sizeMessage ? result.termination + ' ' + result.sizeMessage : result.termination;

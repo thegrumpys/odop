@@ -10,3 +10,5 @@ export function getSizeEntries(type, st) {
 //    console.log('getSizeEntries result=',result);
     return result;
 }
+
+export { getSizeColors } from '../size';

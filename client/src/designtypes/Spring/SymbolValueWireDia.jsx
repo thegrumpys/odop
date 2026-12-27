@@ -4,7 +4,7 @@ import { InputGroup, Form, OverlayTrigger, Tooltip, Modal, Button, Table, Alert 
 import { MIN, MAX, FIXED, CONSTRAINED } from '../../store/actionTypes';
 import { fixSymbolValue, freeSymbolValue, changeResultTerminationCondition } from '../../store/actions';
 import { load, search, seek, saveAutoSave, changeSymbolValue } from '../../store/actions';
-import { enableSpinner, disableSpinner } from '../../store/actions';
+import { displaySpinner } from '../../components/Spinner';
 import * as mo from './mat_offsets';
 import NameValueUnitsHeaderIndependentVariable from '../../components/NameValueUnitsHeaderIndependentVariable';
 import NameValueUnitsHeaderDependentVariable from '../../components/NameValueUnitsHeaderDependentVariable';
@@ -49,6 +49,7 @@ export default function SymbolValueWireDia({ className, element, index, onChange
   const [modified, setModified] = useState(false);
   const [reset, setReset] = useState('');
   const [valueInput, setValueInput] = useState(true);
+  const [sizeColors, setSizeColors] = useState(new Map());
   const dispatch = useDispatch();
 
   if (element.format === 'table') {
@@ -58,8 +59,22 @@ export default function SymbolValueWireDia({ className, element, index, onChange
 //    setTable(tableContents);
   }
 
-  const onRadio = () => {
+  const refreshSizeColors = async () => {
+    const state = store.getState();
+    const { getSizeColors } = require('../' + state.model.type + '/size.js');
+    displaySpinner(true);
+    // Yield so the spinner can paint before the synchronous searches begin.
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      setSizeColors(getSizeColors(state, element.name, sorted_wire_dia_table));
+    } finally {
+      displaySpinner(false);
+    }
+  }
+
+  const onRadio = async () => {
 //    console.log('SymbolValueWireDia.onRadio');
+    if (valueInput) await refreshSizeColors();
     setValueInput(!valueInput);
   }
 
@@ -259,11 +274,12 @@ export default function SymbolValueWireDia({ className, element, index, onChange
     logUsage('event', 'ActionSeek', { event_label: 'Element ' + element.name + ' MAX' });
   }
 
-  const onContextMenu = (e) => {
+  const onContextMenu = async (e) => {
 //    console.log('SymbolValueWireDia.onContextMenu','e=',e);
     e.preventDefault();
     var design = store.getState();
     var reset = JSON.stringify(design.model);
+    if (!valueInput) await refreshSizeColors();
     setEditShow(true);
     setReset(reset); // Yes, we are saving the ENTIRE model so we can restore ONLY ONE symbol table entry - overkill, but it works!
     setError('');
@@ -429,6 +445,9 @@ export default function SymbolValueWireDia({ className, element, index, onChange
     }
   }
 //        console.log('SymbolValueWireDia.render nvu_value_class=',nvu_value_class);
+  const selectedSizeColor = sizeColors.get(element.value);
+  // Alert text colors use !important; let the cached size color take precedence.
+  const sizeSelectClass = selectedSizeColor ? nvu_value_class.replace(nvu_results.className, '') : nvu_value_class;
 
   var feasibility_status;
   var feasibility_tooltip;
@@ -563,8 +582,8 @@ export default function SymbolValueWireDia({ className, element, index, onChange
                         {(valueInput ?
                           <FormControlTypeNumber id={'svwd_' + element.name} icon_alerts={nvu_icon_alerts} className={nvu_value_class} step="any" value={element.value} validmin={element.validmin} validmax={element.validmax} onChangeValid={onChangeValidLocal} onChangeInvalid={onChangeInvalidLocal} onFocus={onFocusLocal} onBlur={onBlurLocal} onKeyPress={onKeyPressLocal} />
                           :
-                          <Form.Select id={'svwd_' + element.name} disabled={!element.input} className={nvu_value_class} value={default_value === undefined ? element.value : default_value[0]} onChange={onSelectLocal} onFocus={onFocusLocal} onBlur={onBlurLocal} >
-                            {sorted_wire_dia_table.map((value, index) => <option key={index} value={value[0]}>{value[1]}</option>)}
+                          <Form.Select id={'svwd_' + element.name} disabled={!element.input} className={sizeSelectClass + " standard-size-select"} style={{ color: selectedSizeColor }} value={default_value === undefined ? element.value : default_value[0]} onChange={onSelectLocal} onFocus={onFocusLocal} onBlur={onBlurLocal} >
+                            {sorted_wire_dia_table.map((value, index) => <option key={index} value={value[0]} style={{ color: sizeColors.get(value[0]) }}>{value[1]}</option>)}
                           </Form.Select>
                         )}
                         <InputGroup.Text>

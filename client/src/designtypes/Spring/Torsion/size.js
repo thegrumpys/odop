@@ -2,10 +2,10 @@ import * as o from './symbol_table_offsets';
 import * as mo from '../mat_offsets';
 import { toODOPPrecision } from '../../../toODOPPrecision';
 
-export function getSizeTypes(st) {
+export function getSizeTypes(st, { includeUnavailable = false } = {}) {
     const prop_calc_method = st[o.Prop_Calc_Method];
 //    console.log('getSizeTypes','prop_calc_method=',prop_calc_method);
-    if (prop_calc_method.value === 1) {
+    if (includeUnavailable || prop_calc_method.value === 1) {
       var result = [
           'Wire_Dia', // Default
           'OD_Free'
@@ -117,3 +117,5 @@ export function getSizeEntries(type, st, { includeNonStandard = true } = {}) {
 //    console.log('getSizeEntries result=',result);
     return result;
 }
+
+export { getSizeColors } from '../../size';

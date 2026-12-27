@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Button, Modal, NavDropdown, Form } from 'react-bootstrap';
 import { changeSymbolValue, fixSymbolValue, saveAutoSave, changeResultTerminationCondition, search } from '../../store/actions';
@@ -6,6 +6,7 @@ import { logUsage } from '../../logUsage';
 import { FIXED } from '../../store/actionTypes';
 import { logValue } from '../../logUsage';
 import store from "../../store/store";
+import { displaySpinner } from "../../components/Spinner";
 
 export default function ActionSelectSize() {
   //  console.log('ActionSelectSize - Mounting...');
@@ -16,75 +17,54 @@ export default function ActionSelectSize() {
   const [show, setShow] = useState(false);
   const [types, setTypes] = useState([]);
   const [type, setType] = useState(undefined);
-  const [sizes, setSizes] = useState([]);
+  const [sizeLists, setSizeLists] = useState(new Map());
   const [size, setSize] = useState(undefined);
   const [initialValues, setInitialValues] = useState(false);
   const dispatch = useDispatch();
 
-  useEffect(() => {
-//    console.log('ActionSelectSize - Mounted','model_type=',model_type);
-    updateSizeTypes();
-    return () => { };
-  }, [model_type, model_symbol_table]);
+  const { getSizeTypes, getSizeEntries, getSizeColors } = require('../../designtypes/' + model_type + '/size.js');
+  const availableTypes = getSizeTypes(model_symbol_table);
+  const sizes = sizeLists.get(type) ?? [];
+  const selectedColor = sizes.find((entry) => entry.value === size)?.color;
 
-  const updateSizeTypes = () => {
-//    console.log('ActionSelectSize updateSizeTypes');
-    var { getSizeTypes, getSizeEntries } = require('../../designtypes/' + model_type + '/size.js'); // Dynamically load getSizeTypes & getSizeEntries
-    // Loop to create st from model_symbol_table
-    var st = [];
-    model_symbol_table.forEach((element) => {
-      st.push(element);
-    });
-    var localTypes = getSizeTypes(st);
-    var localType;
-    if (localTypes.length > 0)
-      localType = localTypes[0]; // Default to first type
-    var localSizes = getSizeEntries(localType, st);
-    var localSize;
-    if (localSizes.length === 0) {
-      localSize = 0;
-    } else {
-      localSize = localSizes[localSizes.findIndex((element) => element[2])][0];
-    }
-    setTypes(localTypes);
+  const selectType = (localType, lists) => {
+    const entries = lists.get(localType) ?? [];
+    const selected = entries.find((entry) => entry.selected);
     setType(localType);
-    setSizes(localSizes);
-    setSize(localSize);
+    setSize(selected?.value ?? 0);
   }
 
-  const toggle = () => {
-//    console.log('In ActionSelectSize.toggle');
-    var result = [];
-    types.forEach((localType) => {
-      var element = model_symbol_table.find((localElement) => localElement.name === localType);
-//      console.log('In ActionSelectSize.onSelect','element.name=',element.name,'element.value=',element.value);
-      result.push({type: element.name, size: element.value, element: element})
-    });
-//    console.log('In ActionSelectSize.onSelect','result=',result);
-    setInitialValues(result);
-    updateSizeTypes();
-    setShow(!show);
+  const toggle = async () => {
+    const state = store.getState();
+    displaySpinner(true);
+    // Yield so the spinner can paint before the synchronous searches begin.
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const symbols = state.model.symbol_table;
+      const localTypes = getSizeTypes(symbols);
+      const lists = new Map();
+      for (const localType of localTypes) {
+        const entries = getSizeEntries(localType, symbols);
+        const colors = getSizeColors(state, localType, entries);
+        lists.set(localType, entries.map(([value, label, selected]) => ({
+          value, label, selected, color: colors.get(value)
+        })));
+      }
+      setInitialValues(localTypes.map((localType) => {
+        const element = symbols.find((entry) => entry.name === localType);
+        return { type: element.name, size: element.value, element };
+      }));
+      setTypes(localTypes);
+      setSizeLists(lists);
+      selectType(localTypes[0], lists);
+      setShow(true);
+    } finally {
+      displaySpinner(false);
+    }
   }
 
   const onSelectSizeType = (event) => {
-//    console.log('In ActionSelectSize.onSelectSizeType event.target.value=',event.target.value);
-    var localType = event.target.value;
-    var { getSizeEntries } = require('../../designtypes/' + model_type + '/size.js'); // Dynamically load getSizeEntries
-    // Loop to create p and x from model_symbol_table
-    var st = [];
-    model_symbol_table.forEach((element) => {
-      st.push(element);
-    });
-    var localSizes = getSizeEntries(localType, st);
-    var localSize;
-    if (localSizes.length === 0) {
-      localSize = 0;
-    } else {
-      localSize = localSizes[localSizes.findIndex((element) => element[2])][0];
-    }
-    setType(localType);
-    setSizes(localSizes);
-    setSize(localSize);
+    selectType(event.target.value, sizeLists);
   }
 
   const onSelectSizeEntry = (event) => {
@@ -133,7 +113,7 @@ export default function ActionSelectSize() {
 
   return (
     <>
-      <NavDropdown.Item onClick={toggle} disabled={types.length === 0}>
+      <NavDropdown.Item onClick={toggle} disabled={availableTypes.length === 0}>
         Select Size&hellip;
       </NavDropdown.Item>
       {show && <Modal show={show} onHide={onCancel}>
@@ -151,9 +131,9 @@ export default function ActionSelectSize() {
           </Form.Select>
           <br />
           <Form.Label htmlFor="sizeEntrySelect">Select size:</Form.Label>
-          <Form.Select id="sizeEntrySelect" onChange={onSelectSizeEntry} value={size}>
+          <Form.Select className="standard-size-select" id="sizeEntrySelect" onChange={onSelectSizeEntry} value={size} style={{ color: selectedColor }}>
             {sizes.map((element, index) => (
-              <option key={index} value={element[0]}>{element[1]}</option>
+              <option key={index} value={element.value} style={{ color: element.color }}>{element.label}</option>
             ))}
           </Form.Select>
         </Modal.Body>

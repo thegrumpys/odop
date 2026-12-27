@@ -33,7 +33,7 @@ import { updateObjectiveValue } from './updateObjectiveValue';
 import { invokeCheck } from './invokeCheck';
 import { resetCatalogSelection } from './resetCatalogSelection';
 import { changeSymbolValue, setSymbolFlag, changeSymbolConstraint, saveOutputSymbolConstraints, 
-         restoreOutputSymbolConstraints, changeResultTerminationCondition, saveAutoSave } from '../actions';
+         restoreOutputSymbolConstraints, changeResultTerminationCondition, changeResultSearchCompleted, saveAutoSave } from '../actions';
 import { logUsage } from '../../logUsage';
 
 export const dispatcher = store => next => action => {
@@ -229,10 +229,11 @@ export const dispatcher = store => next => action => {
 
     case SEEK: {
 //      console.log('in dispatcher','state=',store.getState(),'action=',action);
-      invokeSeek(store, action);
+      const evaluation = invokeSeek(store, action);
       design = store.getState();
       var termination_condition = design.model.result.termination_condition; // Save the termination message
       updateObjectiveValue(store) // Do this before setting the Seek's termination message because this will reset
+      if (evaluation) store.dispatch(changeResultSearchCompleted(false, evaluation));
       store.dispatch(changeResultTerminationCondition(termination_condition)); // Now output the Seek's termination message
       invokeCheck(store);
     }

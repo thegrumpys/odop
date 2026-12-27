@@ -1,12 +1,12 @@
 import { CONSTRAINED, FIXED, MIN, MAX } from '../actionTypes';
 import { changeInputSymbolValues, changeSymbolValue, enableDispatcher, inject, setSymbolFlag } from '../actions';
-import { getDiscreteSizeSymbols, getStandardSizes } from '../../designtypes/standardSizes';
+import { getDiscreteSizeSymbols, getSizeTypes, getSizes } from '../../designtypes/size';
 import { patsh } from './patsh';
 
 const neighborhoodRadius = 4;
 
 function getNearbySizes(model, symbol) {
-  const sizes = getStandardSizes(model, symbol.name);
+  const sizes = getSizes(model, symbol.name);
   let lower;
   let upper;
   for (const size of sizes) {
@@ -20,7 +20,7 @@ function getNearbySizes(model, symbol) {
 }
 
 function getNeighborhoodSizes(model, symbol) {
-  const sizes = [...new Set(getStandardSizes(model, symbol.name))].sort((a, b) => a - b);
+  const sizes = [...new Set(getSizes(model, symbol.name))].sort((a, b) => a - b);
   const lower = sizes.filter((size) => size < symbol.value).slice(-neighborhoodRadius);
   const upper = sizes.filter((size) => size > symbol.value).slice(0, neighborhoodRadius);
   return [
@@ -41,7 +41,11 @@ function sizeCombinations(targets) {
 
 function fallbackMessage(targets) {
   if (targets.length > 1) {
-    return 'No feasible combination of nearby standard wire and outside diameters found.';
+    const names = targets.map(({ symbol }) => symbol.name);
+    if (names.length === 2 && names.includes('Wire_Dia') && names.includes('OD_Free')) {
+      return 'No feasible combination of nearby standard wire and outside diameters found.';
+    }
+    return 'No feasible combination of nearby standard sizes found.';
   }
   const [{ symbol, sizes }] = targets;
   const { name, value, lmin, lmax, cmin, cmax } = symbol;
@@ -53,7 +57,7 @@ function fallbackMessage(targets) {
   let message = name + ' set to Non-Standard Size';
   if (outsideTableBounds) {
     message += ' because ' + name + ' is outside the ' +
-      (name === 'Wire_Dia' ? 'wire' : 'outside diameter') + ' size table bounds.';
+      (name === 'Wire_Dia' ? 'wire' : name === 'OD_Free' ? 'outside diameter' : 'standard') + ' size table bounds.';
   }
   if (constraintsExcludeSizes) {
     message += outsideTableBounds
@@ -110,7 +114,7 @@ function adoptedSizesMessage(combination) {
   return combination.map(([name, size]) => name + ' set to Standard Size ' + size).join('. ');
 }
 
-export function postSearch(store, values, objmin, termination, seekGoal) {
+export function postSearch(store, values, objmin, termination, seekGoal, { includeNeighborhood = true } = {}) {
   store.dispatch(enableDispatcher());
   store.dispatch(changeInputSymbolValues(values));
   const baseline = store.getState();
@@ -119,11 +123,12 @@ export function postSearch(store, values, objmin, termination, seekGoal) {
   if (!seekGoal && !(model.result.objective_value <= feasibilityLimit)) return { values, termination };
 
   const targets = [];
+  const sizeTypes = getSizeTypes(model);
   const discreteSymbols = getDiscreteSizeSymbols(model.symbol_table);
-  // Rank wire diameter first when comparing otherwise equally feasible pairs.
-  discreteSymbols.sort((a, b) => Number(b.name === 'Wire_Dia') - Number(a.name === 'Wire_Dia'));
-  for (const symbol of discreteSymbols) {
-    if (symbol.lmin & FIXED) continue;
+  // Use the design type's size preference order for equally feasible combinations.
+  for (const name of sizeTypes) {
+    const symbol = discreteSymbols.find((entry) => entry.name === name);
+    if (!symbol || (symbol.lmin & FIXED)) continue;
     const sizes = getNearbySizes(model, symbol);
     if (sizes.length > 0) targets.push({ symbol, sizes });
   }
@@ -134,18 +139,20 @@ export function postSearch(store, values, objmin, termination, seekGoal) {
   const baselineClone = JSON.parse(JSON.stringify(baseline));
   const rank = seekGoal?.rank ?? ((model) => model.result.objective_value);
   const feasible = (model) => model.result.objective_value <= feasibilityLimit;
+  const weightSymbol = !sizeTypes.includes('Weight') && model.symbol_table.find((symbol) => symbol.name === 'Weight');
   const point = (model) => {
     const value = (name) => model.symbol_table.find((symbol) => symbol.name === name).value;
     return {
       objective: model.result.objective_value,
-      sizes: { Wire_Dia: value('Wire_Dia'), OD_Free: value('OD_Free') },
-      weight: value('Weight')
+      sizes: Object.fromEntries(sizeTypes.map((name) => [name, value(name)])),
+      ...(weightSymbol && { weight: value('Weight') })
     };
   };
   const evaluation = {
+    operation: seekGoal ? 'Seek' : 'Search',
     objmin: feasibilityLimit,
     dimensions: targets.map(({ symbol }) => ({ name: symbol.name, units: symbol.units })),
-    units: Object.fromEntries(['Wire_Dia', 'OD_Free', 'Weight'].map((name) => [
+    units: Object.fromEntries([...sizeTypes, ...(weightSymbol ? ['Weight'] : [])].map((name) => [
       name, model.symbol_table.find((symbol) => symbol.name === name).units
     ])),
     baseline: point(model),
@@ -174,7 +181,7 @@ export function postSearch(store, values, objmin, termination, seekGoal) {
 
   // The additional inspection trials use the same continuous solution as the
   // original trials. They do not participate in the adoption decision.
-  if (!seekGoal) {
+  if (includeNeighborhood && targets.length <= 2) {
     const neighborhoodTargets = targets.map(({ symbol }) => ({
       symbol,
       sizes: getNeighborhoodSizes(model, symbol)
@@ -199,11 +206,12 @@ export function postSearch(store, values, objmin, termination, seekGoal) {
       const value = startingModel.symbol_table.find((entry) => entry.name === symbol.name).value;
       return [symbol.name, value];
     });
-    if (startingSizes.every(([name, size]) => getStandardSizes(startingModel, name).includes(size))) {
+    if (startingSizes.every(([name, size]) => getSizes(startingModel, name).includes(size))) {
       return {
         values: independentInputs(startingModel).map((symbol) => symbol.value),
         termination,
-        sizeMessage: 'Retained the starting standard sizes. ' + adoptedSizesMessage(startingSizes)
+        sizeMessage: 'Retained the starting standard sizes. ' + adoptedSizesMessage(startingSizes),
+        evaluation: { ...evaluation, adopted: point(startingModel) }
       };
     }
   }

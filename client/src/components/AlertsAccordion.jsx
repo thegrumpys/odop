@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
-import { Button, OverlayTrigger, Tooltip, Accordion, Card, ButtonGroup, InputGroup, Badge } from 'react-bootstrap';
+import { Button, OverlayTrigger, Tooltip, Accordion, Card, ButtonGroup, InputGroup, Badge, Dropdown, Form } from 'react-bootstrap';
 import { getAlertsBySeverity, ERR, WARN, NOTICE, INFO } from './Alerts';
 import { logUsage } from '../logUsage';
 import SymbolValue from './SymbolValue';
@@ -9,7 +10,7 @@ import { setActiveKey, setCaret, setLevel } from '../store/actions';
 import { useAccordionButton } from 'react-bootstrap/AccordionButton';
 import { useAuth } from './AuthProvider';
 import { DISCRETE, MIN } from '../store/actionTypes';
-import { getDiscreteSizeSymbols, getStandardSizes } from '../designtypes/standardSizes';
+import { getSizeTypes, getSizes } from '../designtypes/size';
 
 const headerLabelStyle = { backgroundColor: 'rgb(232, 232, 232)' };
 const alertButtonStyle = { '--bs-btn-bg': '#fff', '--bs-btn-disabled-bg': '#fff' };
@@ -62,11 +63,15 @@ export default function AlertsAccordion() {
   const model_system_controls = useSelector((state) => state.model.system_controls);
   const model_enable_auto_fix = useSelector((state) => state.model.system_controls.enable_auto_fix);
   const model_enable_auto_search = useSelector((state) => state.model.system_controls.enable_auto_search);
-  const isSpring = useSelector((state) => state.model.type.startsWith('Spring/'));
-  const hasWireSizes = useSelector((state) => isSpring && getStandardSizes(state.model, 'Wire_Dia').length > 0);
-  const hasOutsideSizes = useSelector((state) => isSpring && getStandardSizes(state.model, 'OD_Free').length > 0);
-  const symbolTable = useSelector((state) => state.model.symbol_table);
-  const discreteSymbols = getDiscreteSizeSymbols(symbolTable);
+  const model = useSelector((state) => state.model);
+  const sizeOptions = getSizeTypes(model, { includeUnavailable: true }).map((name) => ({
+    name,
+    id: 'auto_std_size_' + name.toLowerCase(),
+    checked: Boolean(model.symbol_table.find((symbol) => symbol.name === name).lmin & DISCRETE),
+    disabled: getSizes(model, name).length === 0
+  }));
+  const primarySize = sizeOptions[0];
+  const [autoStandardShow, setAutoStandardShow] = useState(false);
   const dispatch = useDispatch();
   const { authState } = useAuth();
 
@@ -201,26 +206,41 @@ export default function AlertsAccordion() {
                 <InputGroup.Checkbox id="auto_search" aria-label="Checkbox for enabling Auto Search" onChange={onAutoSearchToggle} checked={model_enable_auto_search} />
               </InputGroup>
 
-              {isSpring && (
-                <InputGroup as="span" className="w-auto" role="group" aria-label="Auto Standard">
+              {primarySize && (
+                <Dropdown as={InputGroup} className="w-auto" role="group" aria-label="Auto Standard" align="end" autoClose="outside"
+                  show={autoStandardShow} onToggle={(show) => setAutoStandardShow(show)}>
                   <OverlayTrigger placement="bottom" overlay={
                     <Tooltip id="auto-standard-size-help" className="tooltip-lg">
                       <p>After a Search finds a feasible design, ODOP automatically tries nearby standard sizes for each checked variable that is Free and has a standard size table.</p>
+                      <p>Use the dropdown to access the standard-size settings.</p>
                       <p>If multiple variables qualify, ODOP tries combinations of their nearby standard sizes. If none produces a feasible design, ODOP keeps the original feasible design.</p>
                       <p>This setting applies only to future value changes.</p>
                       <p>For more information, enter <i>AutoStandard</i> in Help lookup (above).</p>
                     </Tooltip>}>
-                    <InputGroup.Text tabIndex={0} className="fw-bold" style={headerLabelStyle}>Auto Standard</InputGroup.Text>
+                    <InputGroup.Text tabIndex={0} className="fw-bold pe-1" style={headerLabelStyle}>Auto Standard</InputGroup.Text>
                   </OverlayTrigger>
-                  <InputGroup.Text as="label" htmlFor="auto_std_size_wire" style={headerLabelStyle}>Wire_Dia</InputGroup.Text>
-                  <InputGroup.Checkbox id="auto_std_size_wire"
-                    checked={discreteSymbols.some((symbol) => symbol.name === 'Wire_Dia')} disabled={!hasWireSizes}
-                    onChange={(event) => onAutoStandardSizeToggle('Wire_Dia', event)} />
-                  <InputGroup.Text as="label" htmlFor="auto_std_size_od_free" style={headerLabelStyle}>OD_Free</InputGroup.Text>
-                  <InputGroup.Checkbox id="auto_std_size_od_free"
-                    checked={discreteSymbols.some((symbol) => symbol.name === 'OD_Free')} disabled={!hasOutsideSizes}
-                    onChange={(event) => onAutoStandardSizeToggle('OD_Free', event)} />
-                </InputGroup>
+                  <Dropdown.Toggle as={InputGroup.Text} id="auto_std_size_options" className="gap-2 ps-1" style={headerLabelStyle}
+                    aria-controls="auto_std_size_options_menu">
+                    <button type="button" className="btn p-0 border-0" aria-label="Auto Standard size options"
+                      aria-expanded={autoStandardShow} aria-controls="auto_std_size_options_menu">{primarySize.name}</button>
+                    <Form.Check.Input type="checkbox" id={primarySize.id} className="mt-0" aria-label={"Auto Standard " + primarySize.name}
+                      checked={primarySize.checked} disabled={primarySize.disabled}
+                      onClick={(event) => event.stopPropagation()}
+                      onChange={(event) => onAutoStandardSizeToggle(primarySize.name, event)} />
+                  </Dropdown.Toggle>
+                  <Dropdown.Menu id="auto_std_size_options_menu" className="p-2" renderOnMount>
+                    {sizeOptions.map(({ name, id, checked, disabled }, index) => {
+                      const menuId = index === 0 ? id + '_menu' : id;
+                      return (
+                        <InputGroup key={name} as="span" className={"w-100" + (index < sizeOptions.length - 1 ? " mb-1" : "")}>
+                          <InputGroup.Text as="label" htmlFor={menuId} className="flex-grow-1" style={headerLabelStyle}>{name}</InputGroup.Text>
+                          <InputGroup.Checkbox id={menuId} checked={checked} disabled={disabled}
+                            onChange={(event) => onAutoStandardSizeToggle(name, event)} />
+                        </InputGroup>
+                      );
+                    })}
+                  </Dropdown.Menu>
+                </Dropdown>
               )}
             </div>
           </Card.Header>

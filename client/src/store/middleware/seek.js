@@ -3,7 +3,7 @@ import { saveInputSymbolValues, restoreInputSymbolValues, changeResultTerminatio
 import { search } from './search';
 import { despak } from './despak';
 import { postSearch } from './postSearch';
-import { getDiscreteSizeSymbols } from '../../designtypes/standardSizes';
+import { getDiscreteSizeSymbols } from '../../designtypes/size';
 import { shadow_store } from '../store';
 import { toODOPPrecision } from '../../toODOPPrecision'
 
@@ -121,6 +121,7 @@ export function seek(store, action) {
     obj = search(store, design.model.system_controls.objmin, merit);
     design = store.getState(); // Re-access store to get latest element values
     let sizeMessage;
+    let evaluation;
     if (getDiscreteSizeSymbols(design.model.symbol_table).some((symbol) => !(symbol.lmin & FIXED))) {
         const values = design.model.symbol_table.filter((symbol) => symbol.type === 'equationset' && symbol.input)
             .map((symbol) => symbol.value);
@@ -131,6 +132,7 @@ export function seek(store, action) {
             rank: (model) => -SDIR * model.symbol_table[SOUGHT - 1].value
         });
         sizeMessage = standard.sizeMessage;
+        evaluation = standard.evaluation;
         if (standard.values !== values) {
             store.dispatch(changeInputSymbolValues(standard.values, merit));
             design = store.getState();
@@ -175,6 +177,8 @@ export function seek(store, action) {
         }
         console.log('14 Merit Function = ', merit(p, x, design));  // Merit Function contribution to OBJ may be negative
     }
+
+    return evaluation;
 
     function merit(p, x, design) {
         var m_funct;

@@ -1,3 +1,14 @@
 input[type=number] {
     -moz-appearance: textfield;
 }
+/* Use the browser's stylable select picker when available. */
+@supports (appearance: base-select) {
+  .standard-size-select,
+  .standard-size-select::picker(select) {
+    appearance: base-select;
+  }
+
+  .standard-size-select::picker-icon {
+    display: none;
+  }
+}
