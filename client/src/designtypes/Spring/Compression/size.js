@@ -10,4 +10,3 @@ export function getWireDiaRange(st) {
 }
 
 export { getSizeTypes, getSizeEntries, getSizeTableName } from '../size';
-export { getSizeColors } from '../../size';

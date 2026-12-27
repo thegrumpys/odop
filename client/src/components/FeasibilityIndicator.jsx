@@ -9,12 +9,49 @@ export const feasibilityColors = {
   purple: '#8b299e'
 };
 
+const feasibilityDetails = {
+  black: {
+    status: 'STRICTLY FEASIBLE',
+    tooltip: 'STRICTLY FEASIBLE: no constraints violated',
+    className: 'text-strictly-feasible ',
+    feasible: true
+  },
+  green: {
+    status: 'FEASIBLE',
+    tooltip: 'FEASIBLE: constraints not significantly violated',
+    className: 'text-feasible ',
+    feasible: true
+  },
+  orange: {
+    status: 'CLOSE TO FEASIBLE',
+    tooltip: 'CLOSE TO FEASIBLE: constraints slightly violated',
+    className: 'text-close-to-feasible ',
+    feasible: false
+  },
+  red: {
+    status: 'NOT FEASIBLE',
+    tooltip: 'NOT FEASIBLE: constraints significantly violated',
+    className: 'text-not-feasible ',
+    feasible: false
+  },
+  purple: {
+    status: 'FEASIBILITY UNDEFINED',
+    tooltip: 'FEASIBILITY UNDEFINED: computing constraints failed',
+    className: 'text-feasibility-undefined',
+    feasible: false
+  }
+};
+
 export function getFeasibilityCategory(objective, objmin) {
   if (!Number.isFinite(objective)) return 'purple';
   if (objective <= 0) return 'black';
   if (objective > 8 * objmin) return 'red';
   if (objective > objmin) return 'orange';
   return 'green';
+}
+
+export function getFeasibilityStatus(objective, objmin) {
+  return feasibilityDetails[getFeasibilityCategory(objective, objmin)];
 }
 
 export default function FeasibilityIndicator({ width = 242, height = 24 }) {
@@ -61,19 +98,19 @@ export default function FeasibilityIndicator({ width = 242, height = 24 }) {
   return (
     <>
       <svg width={width} height={height}>
-        <OverlayTrigger placement="bottom" overlay={<Tooltip>STRICTLY FEASIBLE: no constraints violated</Tooltip>}>
+        <OverlayTrigger placement="bottom" overlay={<Tooltip>{feasibilityDetails.black.tooltip}</Tooltip>}>
           <rect x={xOrigin - blackWidth} y={yOrigin + boxY} width={blackWidth} height={boxHeight} fill={feasibilityColors.black} />
         </OverlayTrigger>)
-        <OverlayTrigger placement="bottom" overlay={<Tooltip>FEASIBLE: constraints not significantly violated</Tooltip>}>
+        <OverlayTrigger placement="bottom" overlay={<Tooltip>{feasibilityDetails.green.tooltip}</Tooltip>}>
           <rect x={xOrigin} y={yOrigin + boxY} width={greenWidth} height={boxHeight} fill={feasibilityColors.green} />
         </OverlayTrigger>)
-        <OverlayTrigger placement="bottom" overlay={<Tooltip>CLOSE TO FEASIBLE: constraints slightly violated</Tooltip>}>
+        <OverlayTrigger placement="bottom" overlay={<Tooltip>{feasibilityDetails.orange.tooltip}</Tooltip>}>
           <rect x={xOrigin + greenWidth} y={yOrigin + boxY} width={orangeWidth} height={boxHeight} fill={feasibilityColors.orange} />
         </OverlayTrigger>)
-        <OverlayTrigger placement="bottom" overlay={<Tooltip>NOT FEASIBLE: constraints significantly violated</Tooltip>}>
+        <OverlayTrigger placement="bottom" overlay={<Tooltip>{feasibilityDetails.red.tooltip}</Tooltip>}>
           <rect x={xOrigin + greenWidth + orangeWidth} y={yOrigin + boxY} width={redWidth} height={boxHeight} fill={feasibilityColors.red} />
         </OverlayTrigger>)
-        <OverlayTrigger placement="bottom" overlay={<Tooltip>FEASIBILITY UNDEFINED: computing constraints failed</Tooltip>}>
+        <OverlayTrigger placement="bottom" overlay={<Tooltip>{feasibilityDetails.purple.tooltip}</Tooltip>}>
           <rect x={xOrigin + greenWidth + orangeWidth + redWidth} y={yOrigin + boxY} width={purpleWidth} height={boxHeight} fill={feasibilityColors.purple} />
         </OverlayTrigger>)
         <OverlayTrigger placement="top" overlay={<Tooltip>Objective Value = {model_objective_value.toFixed(7)}</Tooltip>}>

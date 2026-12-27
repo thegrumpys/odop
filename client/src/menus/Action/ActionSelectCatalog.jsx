@@ -8,6 +8,7 @@ import store from "../../store/store";
 import reducers from '../../store/reducers';
 import { toODOPPrecision } from '../../toODOPPrecision';
 import SymbolString from '../../components/SymbolString';
+import { getFeasibilityStatus } from '../../components/FeasibilityIndicator';
 
 export default function ActionSelectCatalog() {
   //  console.log('ActionSelectCatalog - Mounting...');
@@ -137,25 +138,9 @@ export default function ActionSelectCatalog() {
     window.open('/docs/Help/SpringDesign/selectSizeCatalog.html#catalogs', '_blank');
   }
 
-  var feasibility_status;
-  var feasibility_class;
-  if (!Number.isFinite(model_objective_value)) {
-    feasibility_status = "FEASIBILITY UNDEFINED";
-    feasibility_class = "text-feasibility-undefined";
-  } else if (model_objective_value > 8 * model_objmin) {
-    feasibility_status = "NOT FEASIBLE";
-    feasibility_class = "text-not-feasible ";
-  } else if (model_objective_value > model_objmin) {
-    feasibility_status = "CLOSE TO FEASIBLE";
-    feasibility_class = "text-close-to-feasible ";
-  } else if (model_objective_value > 0.0) {
-    feasibility_status = "FEASIBLE";
-    feasibility_class = "text-feasible ";
-  } else {
-    feasibility_status = "STRICTLY FEASIBLE";
-    feasibility_class = "text-strictly-feasible ";
-  }
-  
+  const { status: feasibility_status, className: feasibility_class } =
+    getFeasibilityStatus(model_objective_value, model_objmin);
+
   return (
     <>
       <NavDropdown.Item onClick={toggle} disabled={names.length === 0}>

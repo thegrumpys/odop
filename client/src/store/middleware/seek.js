@@ -2,6 +2,7 @@ import { MAX, FIXED, CONSTRAINED } from '../actionTypes';
 import { saveInputSymbolValues, restoreInputSymbolValues, changeResultTerminationCondition, changeInputSymbolValues, inject } from '../actions';
 import { search } from './search';
 import { despak } from './despak';
+import { getIndependentInputs, compressInputValues } from './patsh';
 import { postSearch } from './postSearch';
 import { getDiscreteSizeSymbols } from '../../designtypes/size';
 import { shadow_store } from '../store';
@@ -49,7 +50,6 @@ export function seek(store, action) {
     var name;
     var units;
     var element;
-    var pc;
     var obj;
     for (let i = 0; !found && i < design.model.symbol_table.length; i++) {
         element = design.model.symbol_table[i];
@@ -86,15 +86,9 @@ export function seek(store, action) {
     if (M_DEN < design.model.system_controls.smallnum) {
         M_DEN = 1.0;
     }
-    pc = [];
-    for (let i = 0; i < design.model.symbol_table.length; i++) {
-        element = design.model.symbol_table[i];
-        if (element.type === "equationset" && element.input) {
-            if (!(element.lmin & FIXED)) {
-                pc.push(element.value);
-            }
-        }
-    }
+    const pc = compressInputValues(design.model);
+    // Retain the last symbol visited by the original scan until merit updates it.
+    element = design.model.symbol_table[design.model.symbol_table.length - 1];
     obj = despak(store, pc);
     design = store.getState(); // Re-access store to get latest element values
     if (obj < design.model.system_controls.objmin) {
@@ -123,8 +117,7 @@ export function seek(store, action) {
     let sizeMessage;
     let evaluation;
     if (getDiscreteSizeSymbols(design.model.symbol_table).some((symbol) => !(symbol.lmin & FIXED))) {
-        const values = design.model.symbol_table.filter((symbol) => symbol.type === 'equationset' && symbol.input)
-            .map((symbol) => symbol.value);
+        const values = getIndependentInputs(design.model).map((symbol) => symbol.value);
         shadow_store.dispatch(inject(JSON.parse(JSON.stringify(design))));
         const standard = postSearch(shadow_store, values, design.model.system_controls.objmin, '', {
             startingModel,

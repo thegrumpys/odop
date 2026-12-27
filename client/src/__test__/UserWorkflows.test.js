@@ -4,7 +4,7 @@ import { Provider } from 'react-redux';
 import { legacy_createStore as createStore, applyMiddleware } from 'redux';
 import App from '../components/App';
 import { AuthProvider } from '../components/AuthProvider';
-import Spinner from '../components/Spinner';
+import Spinner, { runWithSpinner } from '../components/Spinner';
 import Message from '../components/Message';
 import store from '../store/store';
 import reducers from '../store/reducers';
@@ -13,8 +13,8 @@ import { search as invokeSearch } from '../store/middleware/search';
 import { inject, enableDispatcher, setSymbolFlag, changeSymbolValue, fixSymbolValue } from '../store/actions';
 import { CONSTRAINED, DISCRETE, FIXED, MIN, MAX } from '../store/actionTypes';
 import { initialSystemControls } from '../initialSystemControls';
-import { feasibilityColors, getFeasibilityCategory } from '../components/FeasibilityIndicator';
-import { getSizeColors } from '../designtypes/Spring/Compression/size';
+import { feasibilityColors, getFeasibilityCategory, getFeasibilityStatus } from '../components/FeasibilityIndicator';
+import { getSizeColors } from '../designtypes/size';
 import axios from '../axiosConfig';
 import config from '../config';
 
@@ -265,6 +265,34 @@ test('Auto Standard discovers size tables declared by a non-spring design type',
   }
 });
 
+test('Select Size includes and selects the current non-standard value for a future design type', async () => {
+  const sizeModule = require('../designtypes/Piston-Cylinder/size');
+  const types = jest.spyOn(sizeModule, 'getSizeTypes').mockReturnValue(['RADIUS']);
+  const entries = jest.spyOn(sizeModule, 'getSizeEntries').mockReturnValue([[0.45, '0.45'], [0.5, '0.5']]);
+  const tableName = jest.spyOn(sizeModule, 'getSizeTableName').mockReturnValue('radius_us.json');
+  try {
+    await renderApp();
+    expect(symbol('RADIUS').value).toBe(0.4);
+    await menu('Action', 'Select Size…');
+    const select = document.querySelector('#sizeEntrySelect');
+    expect([...select.options].map((option) => Number(option.value))).toEqual([0.4, 0.45, 0.5]);
+    expect(select.value).toBe('0.4');
+    expect(select.selectedOptions[0].text).toBe('0.4000 Non-std');
+    expect(document.querySelector('#sizeTableName').textContent).toBe('radius_us.json');
+    expectSelectedSizeColor('#sizeEntrySelect');
+    await click(button('Select', document.querySelector('.modal.show')));
+    expect(symbol('RADIUS').value).toBe(0.4);
+    await menu('Action', 'Select Size…');
+    await input('#sizeEntrySelect', '0.45');
+    await click(button('Select', document.querySelector('.modal.show')));
+    expect(symbol('RADIUS').value).toBe(0.45);
+  } finally {
+    tableName.mockRestore();
+    entries.mockRestore();
+    types.mockRestore();
+  }
+});
+
 test('Auto Standard is available with a standard material', async () => {
   await renderApp();
   await newDesign('Spring/Compression');
@@ -280,17 +308,71 @@ test('Auto Standard is available with a standard material', async () => {
   expect(outside().disabled).toBe(false);
 });
 
-test('Auto Standard disables Wire_Dia for a wire table with only a header', async () => {
+test.each([false, true])('Size selections exclude header-only tables (all tables empty: %s)', async (allEmpty) => {
   const wireTable = require('../designtypes/Spring/wire_dia_us_mw.json');
   const standardSizes = wireTable.splice(1);
+  const outsideTable = require('../designtypes/Spring/od_free_us.json');
+  const outsideSizes = allEmpty ? outsideTable.splice(1) : [];
   try {
     await renderApp();
     await newDesign('Spring/Compression');
     expect(div.querySelector('#auto_std_size_wire_dia').disabled).toBe(true);
-    expect(div.querySelector('#auto_std_size_od_free').disabled).toBe(false);
+    expect(div.querySelector('#auto_std_size_od_free').disabled).toBe(allEmpty);
+    await click(Array.from(div.querySelectorAll('.dropdown-toggle')).find((entry) => entry.textContent === 'Action'));
+    const selectSize = Array.from(div.querySelectorAll('.dropdown-menu.show .dropdown-item')).find((entry) => entry.textContent === 'Select Size…');
+    expect(selectSize.classList.contains('disabled')).toBe(allEmpty);
+    if (!allEmpty) {
+      await click(selectSize);
+      expect([...document.querySelector('#sizeTypeSelect').options].map((option) => option.value)).toEqual(['OD_Free']);
+      await click(button('Cancel', document.querySelector('.modal.show')));
+    } else {
+      await click(selectSize);
+      expect(document.querySelector('#sizeEntrySelect')).toBeNull();
+      await click(Array.from(div.querySelectorAll('.dropdown-toggle')).find((entry) => entry.textContent === 'Action'));
+    }
+    await menu('View', 'Calculator');
+    await click(document.querySelector('#sn_Wire_Dia + td input'));
+    expect(document.querySelector('#select_std_size').disabled).toBe(true);
+    expect(document.querySelector('#enter_non_std_size').checked).toBe(true);
   } finally {
     wireTable.push(...standardSizes);
+    outsideTable.push(...outsideSizes);
   }
+});
+
+test.each([
+  [0, 'black', 'STRICTLY FEASIBLE', true],
+  [1, 'green', 'FEASIBLE', true],
+  [8, 'orange', 'CLOSE TO FEASIBLE', false],
+  [8.1, 'red', 'NOT FEASIBLE', false],
+  [Infinity, 'purple', 'FEASIBILITY UNDEFINED', false],
+  [NaN, 'purple', 'FEASIBILITY UNDEFINED', false]
+])('shares the feasibility status and category for objective %s', (objective, category, status, feasible) => {
+  expect(getFeasibilityCategory(objective, 1)).toBe(category);
+  expect(getFeasibilityStatus(objective, 1)).toMatchObject({ status, feasible });
+});
+
+test('the shared spinner clears after an operation fails', async () => {
+  const operation = runWithSpinner(() => { throw new Error('Operation failed'); });
+  expect(store.getState().spinnerSlice.show).toBe(true);
+  const rejection = expect(operation).rejects.toThrow('Operation failed');
+  await settle();
+  await rejection;
+  expect(store.getState().spinnerSlice.show).toBe(false);
+});
+
+test('the shared spinner remains visible while another operation is still running', async () => {
+  let finishFirst;
+  let finishSecond;
+  const first = runWithSpinner(() => new Promise((resolve) => { finishFirst = resolve; }), { yieldToBrowser: false });
+  const second = runWithSpinner(() => new Promise((resolve) => { finishSecond = resolve; }), { yieldToBrowser: false });
+  expect(store.getState().spinnerSlice.show).toBe(true);
+  finishFirst();
+  await first;
+  expect(store.getState().spinnerSlice.show).toBe(true);
+  finishSecond();
+  await second;
+  expect(store.getState().spinnerSlice.show).toBe(false);
 });
 
 test('Auto Standard flags survive view changes and autosave', async () => {
@@ -908,6 +990,40 @@ test('a failed save displays an error and releases the spinner', async () => {
   axios.mockRejectedValueOnce(new Error('Test connection lost'));
   await menu('File', 'Save');
   expect(document.body.textContent).toContain('Test connection lost');
+  expect(store.getState().spinnerSlice.show).toBe(false);
+});
+
+test.each([true, false])('File Import releases the spinner for valid JSON: %s', async (valid) => {
+  await renderApp();
+  const contents = valid ? JSON.stringify(design('Spring/Compression')) : '{';
+  const reader = jest.spyOn(window, 'FileReader').mockImplementation(() => ({
+    result: contents,
+    readAsText() { setTimeout(() => this.onload(), 0); }
+  }));
+  try {
+    await menu('File', 'Import…');
+    const fileInput = document.querySelector('.modal.show input[type="file"]');
+    Object.defineProperty(fileInput, 'files', { value: [new File([contents], 'Imported spring.json')] });
+    act(() => fileInput.dispatchEvent(new Event('change', { bubbles: true })));
+    await settle();
+    await click(button('Import', document.querySelector('.modal.show')));
+    expect(store.getState().spinnerSlice.show).toBe(false);
+    if (valid) {
+      expect(store.getState().model.type).toBe('Spring/Compression');
+      expect(store.getState().name).toBe('Imported spring');
+    } else {
+      expect(store.getState().model.type).toBe('Piston-Cylinder');
+      expect(document.body.textContent).toContain('Read of Import File failed');
+    }
+  } finally {
+    reader.mockRestore();
+  }
+});
+
+test('Download All releases the spinner when there are no saved files', async () => {
+  await renderApp();
+  await menu('File', 'Download All');
+  expect(document.body.textContent).toContain('No files for download were found');
   expect(store.getState().spinnerSlice.show).toBe(false);
 });
 

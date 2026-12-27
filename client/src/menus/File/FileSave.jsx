@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { NavDropdown, Button, Modal, Alert } from 'react-bootstrap';
 import { deleteAutoSave } from '../../store/actions';
 import { displayMessage } from '../../components/Message';
-import { displaySpinner } from '../../components/Spinner';
+import { runWithSpinner } from '../../components/Spinner';
 import { logUsage } from '../../logUsage';
 import { useAuth } from '../../components/AuthProvider';
 import axios from '../../axiosConfig';
@@ -30,8 +30,7 @@ export default function FileSave() {
   const getDesignNames = (user, type) => {
     //    console.log('FileSave.getDesignNames user=',user,'type=',type);
     // Get the names and store them in state
-    displaySpinner(true);
-    axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs', {
+    runWithSpinner(() => axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs', {
       headers: {
         Authorization: 'Bearer ' + user
       }
@@ -45,17 +44,13 @@ export default function FileSave() {
       })
       .catch(error => {
         displayMessage('GET of design names failed with message: \'' + error.message + '\'');
-      })
-      .finally(() => {
-        displaySpinner(false);
-      });
+      }), { yieldToBrowser: false });
   }
 
   const postDesign = (user, type, name) => {
     //    console.log('FileSave.postDesign user=',user,'type=',type,'name=',name);
     // First fetch the current list of names
-    displaySpinner(true);
-    axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs', {
+    runWithSpinner(() => axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs', {
       headers: {
         Authorization: 'Bearer ' + user
       }
@@ -73,8 +68,7 @@ export default function FileSave() {
           method = 'PUT'; // Update it
         }
         //      console.log('FileSave.postDesign','method=', method,'type=', type,'name=', name);
-        displaySpinner(true);
-        axios({
+        return axios({
           url: '/api/v1/designtypes/' + encodeURIComponent(type) + '/designs/' + encodeURIComponent(name),
           method: method,
           headers: {
@@ -97,17 +91,11 @@ export default function FileSave() {
           })
           .catch(error => {
             displayMessage(method + ' of \'' + name + '\' design failed for type \'' + type + '\' with message: \'' + error.message + '\'');
-          })
-          .finally(() => {
-            displaySpinner(false);
           });
       })
       .catch(error => {
         displayMessage('GET of design names failed with message: \'' + error.message + '\'');
-      })
-      .finally(() => {
-        displaySpinner(false);
-      });
+      }), { yieldToBrowser: false });
   }
 
   const toggle = () => {

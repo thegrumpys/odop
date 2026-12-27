@@ -1,6 +1,6 @@
-import { MIN, MAX, CONSTRAINED, FIXED } from '../actionTypes';
+import { CONSTRAINED, FIXED } from '../actionTypes';
 import { inject, changeInputSymbolValues, changeResultTerminationCondition, changeResultSearchCompleted } from '../actions';
-import { patsh } from './patsh';
+import { compressInputValues, runPatternSearch } from './patsh';
 import { shadow_store } from '../store';
 import { getDiscreteSizeSymbols } from '../../designtypes/size';
 import { postSearch } from './postSearch';
@@ -18,16 +18,7 @@ export function search(store, objmin, merit, { applyStandardSizes = true, includ
 //    console.log('shadow_store_state=',shadow_store_state);
 
     // Compress P into PC
-    var element;
-    var pc = [];
-    for (let i = 0; i < shadow_store_state.model.symbol_table.length; i++) {
-      element = shadow_store_state.model.symbol_table[i];
-      if (element.type === "equationset" && element.input) { // Only Independent Variable, skip Dependent and Calc Input
-        if (!(element.lmin & FIXED)) { // Only Free
-            pc.push(element.value);
-        }
-      }
-    }
+    const pc = compressInputValues(shadow_store_state.model);
 
     var obj = store_state.model.result.objective_value;
     if (pc.length === 0) {
@@ -56,25 +47,7 @@ export function search(store, objmin, merit, { applyStandardSizes = true, includ
     }
 
 //    console.log('Before Search_1: obj = ', obj);
-    // Do the pattern search
-    var delarg = shadow_store_state.model.system_controls.del;
-//    console.log('In search','shadow_store=',shadow_store,'pc=',pc,'delarg=',delarg,'shadow_store_state.model.system_controls.delmin=',shadow_store_state.model.system_controls.delmin,'objmin=',objmin,'shadow_store_state.model.system_controls.maxit=',shadow_store_state.model.system_controls.maxit,'shadow_store_state.model.system_controls.tol=',shadow_store_state.model.system_controls.tol);
-    var ncode_1 = patsh(shadow_store, pc, delarg, shadow_store_state.model.system_controls.delmin, objmin, shadow_store_state.model.system_controls.maxit, shadow_store_state.model.system_controls.tol, merit);
-
-    // Expand PC back into store change actions
-    var kd = 0;
-    var p = [];
-    for (let i = 0; i < shadow_store_state.model.symbol_table.length; i++) {
-      element = shadow_store_state.model.symbol_table[i];
-      if (element.type === "equationset" && element.input) { // Only Independent Variable, skip Dependent and Calc Input
-        if (!(element.lmin & FIXED)) { // Only Free
-            p.push(pc[kd++]);
-        } else {
-            p.push(element.value);
-        }
-      }
-    }
-    var ncode = ncode_1;
+    let { values: p, termination: ncode } = runPatternSearch(shadow_store, pc, objmin, merit);
     let evaluation;
     if (applyStandardSizes && !merit && getDiscreteSizeSymbols(store_state.model.symbol_table).some((symbol) => !(symbol.lmin & FIXED))) {
       const result = postSearch(shadow_store, p, objmin, ncode, undefined, { includeNeighborhood });

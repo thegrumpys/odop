@@ -5,7 +5,7 @@ import { Button, Modal, NavDropdown, Form } from 'react-bootstrap';
 import { changeName, loadInitialState, load, restoreAutoSave, deleteAutoSave } from '../../store/actions';
 import { executeStopOnLoad } from '../../store/actions';
 import { displayMessage } from '../../components/Message';
-import { displaySpinner } from '../../components/Spinner';
+import { runWithSpinner } from '../../components/Spinner';
 import { logUsage } from '../../logUsage';
 import config from '../../config';
 import { useAuth } from '../../components/AuthProvider';
@@ -37,8 +37,7 @@ export default function FileOpen() {
   const getDesignNames = (user, type) => {
 //    console.log('FileOpen.getDesignNames user=', user, 'type=', type);
     // Get the names and store them in state
-    displaySpinner(true);
-    axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs', {
+    runWithSpinner(() => axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs', {
       headers: {
         Authorization: 'Bearer ' + user
       }
@@ -61,18 +60,14 @@ export default function FileOpen() {
       })
       .catch(error => {
         displayMessage('GET of design names failed with message: \'' + error.message + '\'');
-      })
-      .finally(() => {
-        displaySpinner(false);
-      });
+      }), { yieldToBrowser: false });
   }
 
   const getDesign = (user, type, name) => {
 //    console.log('FileOpen.getDesign user=', user, 'type=', type, 'name=', name);
     let response;
     let phase = 'fetch';
-    displaySpinner(true);
-    axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs/' + encodeURIComponent(name), {
+    runWithSpinner(() => axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs/' + encodeURIComponent(name), {
       headers: {
         Authorization: 'Bearer ' + user
       }
@@ -101,10 +96,7 @@ export default function FileOpen() {
       .catch(error => {
         logDesignFetchError(error, response, type, name, 'FileOpen', phase);
         displayMessage('Unable to load design \'' + name + '\' for type \'' + type + '\'. Please try again.');
-      })
-      .finally(() => {
-        displaySpinner(false);
-      });
+      }), { yieldToBrowser: false });
   }
 
   const toggle = () => {

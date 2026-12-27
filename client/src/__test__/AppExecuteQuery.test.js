@@ -14,7 +14,7 @@ jest.mock('../axiosConfig', () => ({ get: jest.fn() }));
 jest.mock('../components/AuthProvider', () => ({ useAuth: jest.fn() }));
 jest.mock('../components/MainPage', () => () => null);
 jest.mock('../components/ExecutePanel', () => ({ startExecute: jest.fn() }));
-jest.mock('../components/Spinner', () => ({ displaySpinner: jest.fn() }));
+jest.mock('../components/Spinner', () => ({ runWithSpinner: (callback) => callback() }));
 jest.mock('../components/Message', () => ({ displayMessage: jest.fn() }));
 jest.mock('../logUsage', () => ({ logUsage: jest.fn(), logValue: jest.fn() }));
 jest.mock('../config', () => ({

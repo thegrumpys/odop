@@ -4,7 +4,8 @@ import { InputGroup, Form, OverlayTrigger, Tooltip, Modal, Button, Table, Alert 
 import { MIN, MAX, FIXED, CONSTRAINED } from '../../store/actionTypes';
 import { fixSymbolValue, freeSymbolValue, changeResultTerminationCondition } from '../../store/actions';
 import { load, search, seek, saveAutoSave, changeSymbolValue } from '../../store/actions';
-import { displaySpinner } from '../../components/Spinner';
+import { runWithSpinner } from '../../components/Spinner';
+import { getSizeEntries, getSizeTableName, getSizeSelection } from '../size';
 import NameValueUnitsHeaderIndependentVariable from '../../components/NameValueUnitsHeaderIndependentVariable';
 import NameValueUnitsHeaderDependentVariable from '../../components/NameValueUnitsHeaderDependentVariable';
 import NameValueUnitsRowDependentVariable from '../../components/NameValueUnitsRowDependentVariable';
@@ -23,14 +24,14 @@ import { logValue } from '../../logUsage';
 import { logUsage } from '../../logUsage';
 import { getAlertsByName } from '../../components/Alerts';
 import { displayMessage } from '../../components/Message';
-import FeasibilityIndicator from '../../components/FeasibilityIndicator';
+import FeasibilityIndicator, { getFeasibilityStatus } from '../../components/FeasibilityIndicator';
 import { toODOPPrecision } from '../../toODOPPrecision'
 import store from '../../store/store';
 
 export default function SymbolValueWireDia({ className, element, index, onChangeValid, onChangeInvalid, onFocus, onBlur, onKeyPress, onSetFix, onResetFix, onFocusFix, onBlurFix }) {
 //  console.log('SymbolValueWireDia','Mounting...','element=',element,'index=',index);
-  const model_type = useSelector((state) => state.model.type);
-  const model_symbol_table = useSelector((state) => state.model.symbol_table);
+  const model = useSelector((state) => state.model);
+  const model_symbol_table = model.symbol_table;
   const model_enable_auto_fix = useSelector((state) => state.model.system_controls.enable_auto_fix);
   const model_show_units = useSelector((state) => state.model.system_controls.show_units);
   const model_objmin = useSelector((state) => state.model.system_controls.objmin);
@@ -60,21 +61,15 @@ export default function SymbolValueWireDia({ className, element, index, onChange
 
   const refreshSizeColors = async () => {
     const state = store.getState();
-    const { getSizeColors } = require('../' + state.model.type + '/size.js');
-    displaySpinner(true);
-    // Yield so the spinner can paint before the synchronous searches begin.
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      setSizeColors(getSizeColors(state, element.name, sorted_wire_dia_table));
-    } finally {
-      displaySpinner(false);
-    }
+    const { colors } = await runWithSpinner(() => getSizeSelection(state, element.name));
+    setSizeColors(colors);
   }
 
-  const onRadio = async () => {
+  const onRadio = async (event) => {
 //    console.log('SymbolValueWireDia.onRadio');
-    if (valueInput) await refreshSizeColors();
-    setValueInput(!valueInput);
+    const selectStandard = event.target.id === 'select_std_size';
+    if (selectStandard) await refreshSizeColors();
+    setValueInput(!selectStandard);
   }
 
   const onSelectLocal = (event) => {
@@ -278,7 +273,7 @@ export default function SymbolValueWireDia({ className, element, index, onChange
     e.preventDefault();
     var design = store.getState();
     var reset = JSON.stringify(design.model);
-    if (!valueInput) await refreshSizeColors();
+    if (!valueInput && standardInputAvailable) await refreshSizeColors();
     setEditShow(true);
     setReset(reset); // Yes, we are saving the ENTIRE model so we can restore ONLY ONE symbol table entry - overkill, but it works!
     setError('');
@@ -346,9 +341,8 @@ export default function SymbolValueWireDia({ className, element, index, onChange
 //    console.log('SymbolValueWireDia.onModifiedFlag');
     setModified(true);
   }
-  const { getSizeEntries, getSizeTableName } = require('../' + model_type + '/size.js');
-  const tableName = getSizeTableName(element.name, model_symbol_table);
-  const sorted_wire_dia_table = getSizeEntries(element.name, model_symbol_table);
+  const tableName = getSizeTableName(model, element.name);
+  const sorted_wire_dia_table = getSizeEntries(model, element.name);
   const selectedEntry = sorted_wire_dia_table.find((entry) => entry[2]);
   const standardInputAvailable = sorted_wire_dia_table.length > 0;
   const showStandardInput = !valueInput && standardInputAvailable;
@@ -412,44 +406,10 @@ export default function SymbolValueWireDia({ className, element, index, onChange
   // Alert text colors use !important; let the cached size color take precedence.
   const sizeSelectClass = selectedSizeColor ? nvu_value_class.replace(nvu_results.className, '') : nvu_value_class;
 
-  var feasibility_status;
-  var feasibility_tooltip;
-  var feasibility_class;
-  var display_search_button = false;
-  var display_seek_button = false;
-  if (element.type === 'equationset') {
-    if (!Number.isFinite(model_objective_value)) {
-      feasibility_status = "FEASIBILITY UNDEFINED";
-      feasibility_tooltip = 'FEASIBILITY UNDEFINED: computing constraints failed';
-      feasibility_class = "text-feasibility-undefined";
-      display_search_button = true;
-      display_seek_button = false;
-    } else if (model_objective_value > 8 * model_objmin) {
-      feasibility_status = "NOT FEASIBLE";
-      feasibility_tooltip = 'NOT FEASIBLE: constraints significantly violated';
-      feasibility_class = "text-not-feasible ";
-      display_search_button = true;
-      display_seek_button = false;
-    } else if (model_objective_value > model_objmin) {
-      feasibility_status = "CLOSE TO FEASIBLE";
-      feasibility_tooltip = 'CLOSE TO FEASIBLE: constraints slightly violated';
-      feasibility_class = "text-close-to-feasible ";
-      display_search_button = true;
-      display_seek_button = false;
-    } else if (model_objective_value > 0.0) {
-      feasibility_status = "FEASIBLE";
-      feasibility_tooltip = 'FEASIBLE: constraints not significantly violated';
-      feasibility_class = "text-feasible ";
-      display_search_button = false;
-      display_seek_button = true;
-    } else {
-      feasibility_status = "STRICTLY FEASIBLE";
-      feasibility_tooltip = 'STRICTLY FEASIBLE: no constraints violated';
-      feasibility_class = "text-strictly-feasible ";
-      display_search_button = false;
-      display_seek_button = true;
-    }
-  }
+  const { status: feasibility_status, tooltip: feasibility_tooltip, className: feasibility_class, feasible } =
+    getFeasibilityStatus(model_objective_value, model_objmin);
+  const display_search_button = element.type === 'equationset' && !feasible;
+  const display_seek_button = element.type === 'equationset' && feasible;
   var free_variables = '';
   model_symbol_table.forEach((element) => {
     if (element.type === 'equationset' && element.input && !(element.lmin & FIXED)) {

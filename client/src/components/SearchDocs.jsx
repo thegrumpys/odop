@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { InputGroup, Form, Button, Modal } from 'react-bootstrap';
 import { logUsage } from '../logUsage';
 import { displayMessage } from './Message';
-import { displaySpinner } from './Spinner';
+import { runWithSpinner } from './Spinner';
 import axios from '../axiosConfig';
 
 export default function SearchDocs() {
@@ -32,8 +32,7 @@ export default function SearchDocs() {
     logUsage('event', 'SearchDocs', { event_label: text });
     setText('');
     setQuery(local_text);
-    displaySpinner(true);
-    axios.get('/api/v1/search?terms=' + encoded_text)
+    runWithSpinner(() => axios.get('/api/v1/search?terms=' + encoded_text)
       .then(res => {
         const results = res.data;
 //            console.log('SearchDocs.onButtonPress results=', results);
@@ -43,10 +42,7 @@ export default function SearchDocs() {
       })
       .catch(error => {
         displayMessage('GET of search \'' + text + '\' failed with message: \'' + error.message + '\'');
-      })
-      .finally(() => {
-        displaySpinner(false);
-      });
+      }), { yieldToBrowser: false });
   }
 
   const onContextHelp = () => {

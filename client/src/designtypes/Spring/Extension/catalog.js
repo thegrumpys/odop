@@ -1,3 +1,4 @@
+import { getFeasibilityStatus } from '../../../components/FeasibilityIndicator';
 import { init } from './init';
 import { eqnset } from './eqnset';
 import * as o from './symbol_table_offsets';
@@ -152,7 +153,7 @@ export function getCatalogEntries(name, store, st, viol_wt, objmin) {
     var catalog, entry;
     var result = [];
     var p, x, offset;
-    var objective_value, feasibility_status, feasibility_class;
+    var objective_value;
     var cat0, cat1, cat2, cat3;
     function findMaterialTypeIndex(element, index) {
 //        console.log('findMaterialTypeIndex element=',element,' index=',index,' element[mo.matnam]=',element[mo.matnam],' entry[5]=',entry[5]);
@@ -274,29 +275,14 @@ export function getCatalogEntries(name, store, st, viol_wt, objmin) {
         var include_entry = true;
         if (!Number.isFinite(objective_value)) {
           include_entry = false;
-          feasibility_status = "FEASIBILITY UNDEFINED";
-          feasibility_class = "text-feasibility-undefined";
         } else if (objective_value > 10 * objmin) {
           include_entry = false;
           if (cat0 === undefined || objective_value < cat0[10]) { cat3 = cat2; cat2 = cat1; cat1 = cat0; cat0 = entry; }
           else if (cat1 === undefined || objective_value < cat1[10]) { cat3 = cat2; cat2 = cat1; cat1 = entry; }
           else if (cat2 === undefined || objective_value < cat2[10]) { cat3 = cat2; cat2 = entry; }
           else if (cat3 === undefined || objective_value < cat3[10]) { cat3 = entry; }
-          feasibility_status = "NOT FEASIBLE";
-          feasibility_class = "text-not-feasible ";
-        } else if (objective_value > 8 * objmin) {
-          feasibility_status = "NOT FEASIBLE";
-          feasibility_class = "text-not-feasible ";
-        } else if (objective_value > objmin) {
-          feasibility_status = "CLOSE TO FEASIBLE";
-          feasibility_class = "text-close-to-feasible ";
-        } else if (objective_value > 0.0) {
-          feasibility_status = "FEASIBLE";
-          feasibility_class = "text-feasible ";
-        } else {
-          feasibility_status = "STRICTLY FEASIBLE";
-          feasibility_class = "text-strictly-feasible ";
         }
+        const { status: feasibility_status, className: feasibility_class } = getFeasibilityStatus(objective_value, objmin);
         
         if (!L_FreeStyle) {
           entry[5] = st[o.L_Free].value; // Move L_Free dependent value into slot 5

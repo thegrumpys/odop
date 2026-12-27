@@ -3,7 +3,7 @@ import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import { Button, Modal, NavDropdown, Form, Alert } from 'react-bootstrap';
 import { displayMessage } from '../../components/Message';
-import { displaySpinner } from '../../components/Spinner';
+import { runWithSpinner } from '../../components/Spinner';
 import { logUsage } from '../../logUsage';
 import config from '../../config';
 import { useAuth } from '../../components/AuthProvider';
@@ -31,8 +31,7 @@ export default function FileDelete() {
   const getDesignNames = (user, type) => {
 //    console.log('FileDelete.getDesignNames','user=',user,'type=',type);
     // Get the names and store them in state
-    displaySpinner(true);
-    axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs', {
+    runWithSpinner(() => axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs', {
       headers: {
         Authorization: 'Bearer ' + user
       }
@@ -49,16 +48,12 @@ export default function FileDelete() {
       })
       .catch(error => {
         displayMessage('GET of design names failed with message: \'' + error.message + '\'');
-      })
-      .finally(() => {
-        displaySpinner(false);
-      });
+      }), { yieldToBrowser: false });
   }
 
   const deleteDesign = (user, type, name) => {
 //    console.log('FileDelete.deleteDesign','user=',user,'type=',type,'name=',name);
-    displaySpinner(true);
-    axios.delete('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs/' + encodeURIComponent(name), {
+    runWithSpinner(() => axios.delete('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs/' + encodeURIComponent(name), {
       headers: {
         'Accept': 'application/json',
         'Content-Type': 'application/json',
@@ -71,10 +66,7 @@ export default function FileDelete() {
       })
       .catch(error => {
         displayMessage('DELETE of \'' + name + '\' design  \'' + type + '\' design type failed with message: \'' + error.message + '\'');
-      })
-      .finally(() => {
-        displaySpinner(false);
-      });
+      }), { yieldToBrowser: false });
   }
 
   const toggle = () => {

@@ -4,12 +4,27 @@ import { Modal } from 'react-bootstrap';
 import { disableSpinner, enableSpinner } from "../store/actions";
 import store from "../store/store";
 
+let activeOperations = 0;
+
 export const displaySpinner = (display) => {
 //  console.log('displaySpinner display=', display);
   if (display) {
     store.dispatch(enableSpinner());
   } else {
     store.dispatch(disableSpinner());
+  }
+}
+
+export async function runWithSpinner(callback, { yieldToBrowser = true } = {}) {
+  activeOperations += 1;
+  displaySpinner(true);
+  try {
+    // Yield so the spinner can paint before synchronous calculations begin.
+    if (yieldToBrowser) await new Promise((resolve) => setTimeout(resolve, 0));
+    return await callback();
+  } finally {
+    activeOperations -= 1;
+    if (activeOperations === 0) displaySpinner(false);
   }
 }
 

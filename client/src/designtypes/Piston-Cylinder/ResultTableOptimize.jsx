@@ -10,56 +10,40 @@ export default function ResultTableOptimize({onClick}) {
   const dispatch = useDispatch();
 
   const onOptimizeSeekMAXFORCE = async (event) => {
-    displaySpinner(true);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
+    await runWithSpinner(() => {
 //    console.log('ResultTableOptimize.onOptimizeSeekMAXFORCE','event=',event);
-    logUsage('event', 'ResultTableOptimize', { event_label: 'optimize Seek MAX FORCE button' });
-    dispatch(saveAutoSave());
-    dispatch(seek('FORCE', MAX));
-    onClick(event);
-    } finally {
-      displaySpinner(false);
-    }
+      logUsage('event', 'ResultTableOptimize', { event_label: 'optimize Seek MAX FORCE button' });
+      dispatch(saveAutoSave());
+      dispatch(seek('FORCE', MAX));
+      onClick(event);
+    });
   }
   const onOptimizeSeekMINRADIUS = async (event) => {
-    displaySpinner(true);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
+    await runWithSpinner(() => {
 //    console.log('ResultTableOptimize.onOptimizeSeekMINRADIUS','event=',event);
-    logUsage('event', 'ResultTableOptimize', { event_label: 'optimize Seek MIN RADIUS button' });
-    dispatch(saveAutoSave());
-    dispatch(seek('RADIUS', MIN));
-    onClick(event);
-    } finally {
-      displaySpinner(false);
-    }
+      logUsage('event', 'ResultTableOptimize', { event_label: 'optimize Seek MIN RADIUS button' });
+      dispatch(saveAutoSave());
+      dispatch(seek('RADIUS', MIN));
+      onClick(event);
+    });
   }
   const onOptimizeSeekMINPRESSURE = async (event) => {
-    displaySpinner(true);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
+    await runWithSpinner(() => {
 //    console.log('ResultTableOptimize.onOptimizeSeekMINPRESSURE','event=',event);
-    logUsage('event', 'ResultTableOptimize', { event_label: 'optimize Seek MIN PRESSURE button' });
-    dispatch(saveAutoSave());
-    dispatch(seek('PRESSURE', MIN));
-    onClick(event);
-    } finally {
-      displaySpinner(false);
-    }
+      logUsage('event', 'ResultTableOptimize', { event_label: 'optimize Seek MIN PRESSURE button' });
+      dispatch(saveAutoSave());
+      dispatch(seek('PRESSURE', MIN));
+      onClick(event);
+    });
   }
   const onOptimizeSeekMINSTRESS = async (event) => {
-    displaySpinner(true);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
+    await runWithSpinner(() => {
 //    console.log('ResultTableOptimize.onOptimizeSeekMINSTRESS','event=',event);
-    logUsage('event', 'ResultTableOptimize', { event_label: 'optimize Seek MIN STRESS button' });
-    dispatch(saveAutoSave());
-    dispatch(seek('STRESS', MIN));
-    onClick(event);
-    } finally {
-      displaySpinner(false);
-    }
+      logUsage('event', 'ResultTableOptimize', { event_label: 'optimize Seek MIN STRESS button' });
+      dispatch(saveAutoSave());
+      dispatch(seek('STRESS', MIN));
+      onClick(event);
+    });
   }
 
   return (

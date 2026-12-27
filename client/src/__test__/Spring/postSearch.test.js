@@ -6,7 +6,7 @@ import { initialState as torsionUS } from '../../designtypes/Spring/Torsion/init
 import { initialState as torsionMetric } from '../../designtypes/Spring/Torsion/initialState_metric_units';
 import { initialSystemControls } from '../../initialSystemControls';
 import { CONSTRAINED, DISCRETE, FIXED, MIN } from '../../store/actionTypes';
-import { inject, enableDispatcher, loadInitialState, setSymbolFlag, fixSymbolValue, changeSymbolConstraint, seek } from '../../store/actions';
+import { inject, enableDispatcher, loadInitialState, setSymbolFlag, fixSymbolValue, changeSymbolConstraint, changeSymbolValue, seek } from '../../store/actions';
 import { invokeInit } from '../../store/middleware/invokeInit';
 import { invokeEquationSet } from '../../store/middleware/invokeEquationSet';
 import { setSclDen } from '../../store/middleware/setSclDen';
@@ -14,6 +14,20 @@ import { updateObjectiveValue } from '../../store/middleware/updateObjectiveValu
 import { search } from '../../store/middleware/search';
 import store from '../../store/store';
 import config from '../../config';
+
+it.each(['Compression', 'Extension', 'Torsion'])('warns for non-standard wire diameters below the table minimum for %s', (type) => {
+  store.dispatch(loadInitialState('Spring/' + type));
+  store.dispatch(changeSymbolValue('Material_Type', 2)); // US music wire
+  const hasNonStandardAlert = () => store.getState().alertsSlice.alerts.some((alert) => alert.help_url?.includes('#Wire_Dia_Non_Std'));
+  store.dispatch(changeSymbolValue('Wire_Dia', 0.007));
+  expect(hasNonStandardAlert()).toBe(true);
+  store.dispatch(changeSymbolValue('Wire_Dia', 0.008));
+  expect(hasNonStandardAlert()).toBe(false);
+  store.dispatch(changeSymbolValue('Wire_Dia', 0.107));
+  expect(hasNonStandardAlert()).toBe(true);
+  store.dispatch(changeSymbolValue('Prop_Calc_Method', 2));
+  expect(hasNonStandardAlert()).toBe(false);
+});
 
 function loadSpring(initialState, diameter, lmin, lmax, objmin, enableAutoStandardSize = 1, outsideSettings) {
   const model = JSON.parse(JSON.stringify(initialState));
@@ -188,7 +202,7 @@ it.each([
 
 it('evaluates additional inspection points only in development and test', () => {
   const originalEnvironment = config.node.env;
-  const patternSearch = jest.spyOn(require('../../store/middleware/patsh'), 'patsh');
+  const patternSearch = jest.spyOn(require('../../store/middleware/patsh'), 'runPatternSearch');
   const objmin = 1e-10;
   const outside = { value: 1.15, lmin: CONSTRAINED, cmin: 1.14 };
   function runSearch(environment) {

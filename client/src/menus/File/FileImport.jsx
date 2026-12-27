@@ -4,7 +4,7 @@ import { Button, Modal, NavDropdown, Form, Table } from 'react-bootstrap';
 import { load, changeName, deleteAutoSave } from '../../store/actions';
 import { executeStopOnLoad } from '../../store/actions';
 import { displayMessage } from '../../components/Message';
-import { displaySpinner } from '../../components/Spinner';
+import { runWithSpinner } from '../../components/Spinner';
 import { logUsage } from '../../logUsage';
 import { basename } from 'path-browserify';
 
@@ -15,8 +15,6 @@ export default function FileImport() {
   const dispatch = useDispatch();
   const model_type = useSelector((state) => state.model.type);
   const stopOnFileLoad = useSelector((state) => state.executePanelSlice.stopOnFileLoad);
-
-  const fileReader = new FileReader();
 
   const toggle = () => {
 //    console.log('FileImport.toggle');
@@ -30,39 +28,36 @@ export default function FileImport() {
   };
 
   // On file upload (click the upload button)
-  const onFileImport = () => {
+  const onFileImport = async () => {
 //    console.log('FileImport.onFileImport');
     setShow(!show);
-    displaySpinner(true);
-    fileReader.onload = onLoad; // On Load callback
-    fileReader.onerror = onError; // On Error callback
-    fileReader.readAsText(selectedFile); // Begin Reading Text File
-
-  };
-
-  const onLoad = (event) => {
-//    console.log('FileImport.onLoad event=',event);
-    var design = JSON.parse(fileReader.result); // Convert file contents to JSON object
-    var filename = basename(selectedFile.name, '.json'); // Drop prefix directories and suffix extension
-    var { migrate } = require('../../designtypes/' + design.type + '/migrate.js'); // Dynamically load migrate
-    var migrated_design = migrate(design);
-    if (migrated_design.jsontype === "ODOP") {
-      if (stopOnFileLoad || migrated_design.type !== model_type) dispatch(executeStopOnLoad());
-      dispatch(load(migrated_design));
-      dispatch(changeName(filename));
-      dispatch(deleteAutoSave());
-      logUsage('event', 'FileImport', { event_label: migrated_design.type + ' ' + filename });
-    } else {
-      displayMessage('Invalid JSON type, function ignored');
+    try {
+      await runWithSpinner(async () => {
+        const contents = await new Promise((resolve, reject) => {
+          const fileReader = new FileReader();
+          fileReader.onload = () => resolve(fileReader.result);
+          fileReader.onerror = () => reject(fileReader.error);
+          fileReader.onabort = () => reject(new Error('File read canceled'));
+          fileReader.readAsText(selectedFile);
+        });
+        var design = JSON.parse(contents);
+        var filename = basename(selectedFile.name, '.json');
+        var { migrate } = require('../../designtypes/' + design.type + '/migrate.js');
+        var migrated_design = migrate(design);
+        if (migrated_design.jsontype === "ODOP") {
+          if (stopOnFileLoad || migrated_design.type !== model_type) dispatch(executeStopOnLoad());
+          dispatch(load(migrated_design));
+          dispatch(changeName(filename));
+          dispatch(deleteAutoSave());
+          logUsage('event', 'FileImport', { event_label: migrated_design.type + ' ' + filename });
+        } else {
+          displayMessage('Invalid JSON type, function ignored');
+        }
+      }, { yieldToBrowser: false });
+    } catch (error) {
+      displayMessage('Read of Import File failed with message: \'' + error.message + '\'');
+      setSelectedFile(null);
     }
-    displaySpinner(false);
-  }
-
-  const onError = (e) => {
-//    console.log('FileImport.onError e=',e);
-    displayMessage('Read of Import File failed with message: \'' + fileReader.error.message + '\'');
-    setSelectedFile(null);
-    displaySpinner(false);
   }
 
   const onCancel = () => {

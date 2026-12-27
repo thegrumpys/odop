@@ -3,7 +3,8 @@ import { clearAlerts, addAlert } from '../../../store/actions';
 import { checks as commonChecks, check_message, check_DCD_alert, ERR, WARN, INFO } from '../../../components/Alerts';
 import { CONSTRAINED, FIXED, MIN, MAX, DISCRETE } from '../../../store/actionTypes';
 import { toODOPPrecision } from '../../../toODOPPrecision';
-import { getSizeEntries, getWireDiaRange } from './size';
+import { getWireDiaRange } from './size';
+import { checkStandardWireSize } from '../size';
 
 export function checks(store) {        /*    Compression  Spring  */
 //    console.log('@@@@@ Start check store=',store);
@@ -174,27 +175,7 @@ export function checks(store) {        /*    Compression  Spring  */
             }));
     }
 
-    // Loop to create st from model_symbol_table
-    var st = [];
-    design.model.symbol_table.forEach((element) => {
-      st.push(element);
-    });
-    var localSizes = getSizeEntries('Wire_Dia', st);
-    var localIndex;
-    if (localSizes.length === 0) {
-      localIndex = -1;
-    } else {
-      localIndex = localSizes.findIndex((element) => element[2]);
-    }
-    if (localIndex > 0 && localSizes[localIndex][1].includes('Non-std') && design.model.symbol_table[o.Prop_Calc_Method].value === 1) {
-      store.dispatch(addAlert({
-          element: design.model.symbol_table[o.Wire_Dia],
-          name: design.model.symbol_table[o.Wire_Dia].name,
-          message: design.model.symbol_table[o.Wire_Dia].name + ' is not a standard wire diameter',
-          severity: WARN,
-          help_url: '[Help](/docs/Help/DesignTypes/Spring/alerts.html#Wire_Dia_Non_Std)'
-      }));
-    }
+    checkStandardWireSize(store);
 
     check_DCD_alert(design.model.symbol_table[o.Coils_A], MIN, '');
     check_DCD_alert(design.model.symbol_table[o.Spring_Index], MIN, '');

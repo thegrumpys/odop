@@ -1,4 +1,5 @@
 import { despak } from './despak';
+import { FIXED } from '../actionTypes';
 /**
  * Hooke & Jeeves Pattern Search - find minimum of objective function.
  * This follows the 1961 ACM Paper "Direct Search" Solution of Numerical and Statistical Problems
@@ -117,4 +118,23 @@ export function patsh(store, psi, del, delmin, objmin, maxit, tol, merit) {
     }
 //    console.log('</ul><li>','@@@@@ End patsh NCODE=',NCODE,'</li>');
     return NCODE; // stop, design reached feasibility
+}
+
+export function getIndependentInputs(model) {
+  return model.symbol_table.filter((symbol) => symbol.type === 'equationset' && symbol.input);
+}
+
+export function compressInputValues(model) {
+  return getIndependentInputs(model).filter((symbol) => !(symbol.lmin & FIXED)).map((symbol) => symbol.value);
+}
+
+export function runPatternSearch(store, pc, objmin, merit) {
+  const model = store.getState().model;
+  const inputs = getIndependentInputs(model);
+  const { del, delmin, maxit, tol } = model.system_controls;
+  const termination = patsh(store, pc, del, delmin, objmin, maxit, tol, merit);
+  let freeIndex = 0;
+  // PATSH updates PC in place. Reconstruct P with the original Fixed values.
+  const values = inputs.map((symbol) => symbol.lmin & FIXED ? symbol.value : pc[freeIndex++]);
+  return { values, termination };
 }

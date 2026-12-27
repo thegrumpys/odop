@@ -6,64 +6,38 @@ import { logUsage } from '../../logUsage';
 import { FIXED } from '../../store/actionTypes';
 import { logValue } from '../../logUsage';
 import store from "../../store/store";
-import { displaySpinner } from "../../components/Spinner";
+import { runWithSpinner } from "../../components/Spinner";
+import { getSizeTypes, getSizeSelection } from '../../designtypes/size';
 
 export default function ActionSelectSize() {
   //  console.log('ActionSelectSize - Mounting...');
 
-  const model_type = useSelector((state) => state.model.type);
-  const model_symbol_table = useSelector((state) => state.model.symbol_table);
-  const model_enable_auto_fix = useSelector((state) => state.model.system_controls);
+  const model = useSelector((state) => state.model);
   const [show, setShow] = useState(false);
-  const [types, setTypes] = useState([]);
   const [type, setType] = useState(undefined);
   const [sizeLists, setSizeLists] = useState(new Map());
   const [size, setSize] = useState(undefined);
-  const [initialValues, setInitialValues] = useState(false);
   const dispatch = useDispatch();
 
-  const { getSizeTypes, getSizeEntries, getSizeColors, getSizeTableName } = require('../../designtypes/' + model_type + '/size.js');
-  const availableTypes = getSizeTypes(model_symbol_table);
-  const { entries: sizes = [], tableName } = sizeLists.get(type) ?? {};
-  const selectedColor = sizes.find((entry) => entry.value === size)?.color;
+  const availableTypes = getSizeTypes(model);
+  const { entries: sizes = [], tableName, colors } = sizeLists.get(type) ?? {};
+  const selected = sizes.find(([value]) => value === size);
 
   const selectType = (localType, lists) => {
     const entries = lists.get(localType)?.entries ?? [];
-    const selected = entries.find((entry) => entry.selected);
+    const selected = entries.find((entry) => entry[2]) ?? entries[0];
     setType(localType);
-    setSize(selected?.value ?? 0);
+    setSize(selected?.[0]);
   }
 
   const toggle = async () => {
     const state = store.getState();
-    displaySpinner(true);
-    // Yield so the spinner can paint before the synchronous searches begin.
-    try {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      const symbols = state.model.symbol_table;
-      const localTypes = getSizeTypes(symbols);
-      const lists = new Map();
-      for (const localType of localTypes) {
-        const entries = getSizeEntries(localType, symbols);
-        const colors = getSizeColors(state, localType, entries);
-        lists.set(localType, {
-          entries: entries.map(([value, label, selected]) => ({
-            value, label, selected, color: colors.get(value)
-          })),
-          tableName: getSizeTableName?.(localType, symbols)
-        });
-      }
-      setInitialValues(localTypes.map((localType) => {
-        const element = symbols.find((entry) => entry.name === localType);
-        return { type: element.name, size: element.value, element };
-      }));
-      setTypes(localTypes);
-      setSizeLists(lists);
-      selectType(localTypes[0], lists);
-      setShow(true);
-    } finally {
-      displaySpinner(false);
-    }
+    const localTypes = getSizeTypes(state.model);
+    if (localTypes.length === 0) return;
+    const lists = await runWithSpinner(() => new Map(localTypes.map((name) => [name, getSizeSelection(state, name)])));
+    setSizeLists(lists);
+    selectType(localTypes[0], lists);
+    setShow(true);
   }
 
   const onSelectSizeType = (event) => {
@@ -77,31 +51,21 @@ export default function ActionSelectSize() {
 
   const onSelect = () => {
 //    console.log('In ActionSelectSize.onSelect');
+    if (!selected) return;
     setShow(!show);
     logUsage('event', 'ActionSelectSize', { event_label: type + ' ' + size });
     // Do select size entry
     dispatch(saveAutoSave());
-    var auto_fixed = false; // Needed because changeSymbolValue resets the termination condition message
-    if (model_enable_auto_fix) {
-      auto_fixed = true;
-      var found = model_symbol_table.find((element) => element.name === type);
-      //            console.log('ActionSelectSize.onSelect found=',found);
-      if (!(found.lmin & FIXED)) {
-        dispatch(fixSymbolValue(type));
-        logValue(type, 'AUTOFIXED', 'FixedFlag', false);
-      }
+    // An explicit Action : Select Size fixes the selected variable.
+    const found = model.symbol_table.find((element) => element.name === type);
+    if (!(found.lmin & FIXED)) {
+      dispatch(fixSymbolValue(type));
+      logValue(type, 'AUTOFIXED', 'FixedFlag', false);
     }
     dispatch(changeSymbolValue(type, size));
     logValue(type, size);
-    if (auto_fixed) {
-      dispatch(changeResultTerminationCondition('The value of ' + type + ' has been automatically fixed.'));
-    }
-    var valueChanged = false;
-    initialValues.forEach((initialValue) => {
-      if (initialValue.type === type && initialValue.size !== size) {
-        valueChanged = true;
-      }
-    });
+    dispatch(changeResultTerminationCondition('The value of ' + type + ' has been automatically fixed.'));
+    const valueChanged = !selected[2];
     var state = store.getState();
 //    console.log('In ActionSelectSize.onSelect','state.model.system_controls.enable_auto_search=', state.model.system_controls.enable_auto_search,'valueChanged=',valueChanged,'objective_value >= objmin=',state.model.result.objective_value>= state.model.system_controls.objmin);
     if (state.model.system_controls.enable_auto_search && valueChanged && state.model.result.objective_value >= state.model.system_controls.objmin) {
@@ -128,21 +92,21 @@ export default function ActionSelectSize() {
         <Modal.Body>
           <Form.Label htmlFor="sizeTypeSelect">Select size type:</Form.Label>
           <Form.Select id="sizeTypeSelect" onChange={onSelectSizeType} value={type}>
-            {types.map((element, index) =>
+            {[...sizeLists.keys()].map((element, index) =>
               <option key={index} value={element}>{element}</option>
             )}
           </Form.Select>
           <br />
           <Form.Label htmlFor="sizeEntrySelect">Select size from <span id="sizeTableName" className="text-muted">{tableName ?? 'Unavailable'}</span>:</Form.Label>
-          <Form.Select className="standard-size-select" id="sizeEntrySelect" onChange={onSelectSizeEntry} value={size} style={{ color: selectedColor }}>
-            {sizes.map((element, index) => (
-              <option key={index} value={element.value} style={{ color: element.color }}>{element.label}</option>
+          <Form.Select className="standard-size-select" id="sizeEntrySelect" onChange={onSelectSizeEntry} value={size} style={{ color: colors?.get(size) }}>
+            {sizes.map(([value, label], index) => (
+              <option key={index} value={value} style={{ color: colors?.get(value) }}>{label}</option>
             ))}
           </Form.Select>
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={onCancel}>Cancel</Button>
-          <Button variant="primary" onClick={onSelect}>Select</Button>
+          <Button variant="primary" onClick={onSelect} disabled={!selected}>Select</Button>
         </Modal.Footer>
       </Modal>}
     </>

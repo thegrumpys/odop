@@ -5,7 +5,8 @@ import { CONSTRAINED, FIXED } from '../../store/actionTypes';
 import { search, saveAutoSave } from '../../store/actions';
 import { logUsage } from '../../logUsage';
 import { displayMessage } from '../../components/Message';
-import { displaySpinner } from '../../components/Spinner';
+import { getFeasibilityStatus } from '../../components/FeasibilityIndicator';
+import { runWithSpinner } from '../../components/Spinner';
 import store from '../../store/store';
 
 export default function ActionSearch() {
@@ -58,23 +59,12 @@ export default function ActionSearch() {
 
   const doSearch = async (type) => {
 //    console.log('ActionSearch.doSearch');
-    displaySpinner(true);
-    // Search runs synchronously in Redux middleware. Yield first so the browser
-    // can paint the spinner before the calculation blocks the main thread.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
+    await runWithSpinner(() => {
       dispatch(search('Menu '+(type === 'NOT FINITE' ? type : '')));
-    } finally {
-      displaySpinner(false);
-    }
+    });
   }
 
-  var display_search_button;
-  if (model_objective_value > model_objmin) {
-    display_search_button = true;
-  } else {
-    display_search_button = false;
-  }
+  const display_search_button = !getFeasibilityStatus(model_objective_value, model_objmin).feasible;
 
   return (
     <>

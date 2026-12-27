@@ -11,7 +11,7 @@ import {
   saveAutoSave
 } from '../../store/actions';
 import { logUsage } from '../../logUsage';
-import { displaySpinner } from '../../components/Spinner';
+import { runWithSpinner } from '../../components/Spinner';
 import FormControlTypeNumber from '../../components/FormControlTypeNumber';
 import store from "../../store/store";
 
@@ -41,13 +41,9 @@ export default function ActionTrade() {
   const dispatch = useDispatch();
 
   const triggerSearch = async (source) => {
-    displaySpinner(true);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
+    await runWithSpinner(() => {
       dispatch(search(source));
-    } finally {
-      displaySpinner(false);
-    }
+    });
   };
 
 //===========================================================

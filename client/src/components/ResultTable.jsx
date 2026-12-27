@@ -2,12 +2,12 @@ import { useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
 import { Row, Col, Table, OverlayTrigger, Tooltip, Modal, InputGroup, ButtonGroup, Button, Form, Alert } from 'react-bootstrap';
 import { CONSTRAINED, FIXED, MIN, MAX } from '../store/actionTypes';
-import FeasibilityIndicator from './FeasibilityIndicator';
+import FeasibilityIndicator, { getFeasibilityStatus } from './FeasibilityIndicator';
 import AutoStandardPlot from './AutoStandardPlot';
 import { search, seek, saveAutoSave } from '../store/actions';
 import { logUsage } from '../logUsage';
 import { displayMessage } from '../components/Message';
-import { displaySpinner } from '../components/Spinner';
+import { runWithSpinner } from '../components/Spinner';
 import AlertsAccordion from "./AlertsAccordion"
 import store from "../store/store";
 import { getDiscreteSizeSymbols, isAutoStandardPlotEnabled } from '../designtypes/size';
@@ -76,15 +76,9 @@ export default function ResultTable() {
 
   const doSearch = async (type) => {
 //    console.log('In ResultTable.doSearch');
-    displaySpinner(true);
-    // Search runs synchronously in Redux middleware. Yield first so the browser
-    // can paint the spinner before the calculation blocks the main thread.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
+    await runWithSpinner(() => {
       dispatch(search('Button '+(type === 'NOT FINITE' ? type : '')));
-    } finally {
-      displaySpinner(false);
-    }
+    });
   }
 
   const onSeekRequest = (event) => {
@@ -143,15 +137,11 @@ export default function ResultTable() {
 //    console.log('ResultTable.onSeekButton','event=',event);
     setSeekShow(!seekShow);
     // Do seek
-    displaySpinner(true);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
+    await runWithSpinner(() => {
       dispatch(saveAutoSave());
       dispatch(seek(seekName, seekMinMax));
       logUsage('event', 'ActionSeek', { event_label: 'Button ' + seekMinMax + ' ' + seekName });
-    } finally {
-      displaySpinner(false);
-    }
+    });
   }
 
   //      From Issue #365 and #869:
@@ -162,36 +152,9 @@ export default function ResultTable() {
   //          < 8x OBJMIN     CLOSE TO FEASIBLE       Orange           #fd7e14
   //          > 8x OBJMIN     NOT FEASIBLE            Red              #dc3545
   //          > Not finite    FEASIBILITY UNDEFINED   Purple           #8b299e
-  var feasibility_status;
-  var feasibility_tooltip;
-  var feasibility_class;
-  var display_search_button;
-  if (!Number.isFinite(model_objective_value)) {
-    feasibility_status = "FEASIBILITY UNDEFINED";
-    feasibility_tooltip = 'FEASIBILITY UNDEFINED: computing constraints failed';
-    feasibility_class = "text-feasibility-undefined";
-    display_search_button = true;
-  } else if (model_objective_value > 8 * model_objmin) {
-    feasibility_status = "NOT FEASIBLE";
-    feasibility_tooltip = 'NOT FEASIBLE: constraints significantly violated';
-    feasibility_class = "text-not-feasible ";
-    display_search_button = true;
-  } else if (model_objective_value > model_objmin) {
-    feasibility_status = "CLOSE TO FEASIBLE";
-    feasibility_tooltip = 'CLOSE TO FEASIBLE: constraints slightly violated';
-    feasibility_class = "text-close-to-feasible ";
-    display_search_button = true;
-  } else if (model_objective_value > 0.0) {
-    feasibility_status = "FEASIBLE";
-    feasibility_tooltip = 'FEASIBLE: constraints not significantly violated';
-    feasibility_class = "text-feasible ";
-    display_search_button = false;
-  } else {
-    feasibility_status = "STRICTLY FEASIBLE";
-    feasibility_tooltip = 'STRICTLY FEASIBLE: no constraints violated';
-    feasibility_class = "text-strictly-feasible ";
-    display_search_button = false;
-  }
+  const { status: feasibility_status, tooltip: feasibility_tooltip, className: feasibility_class, feasible } =
+    getFeasibilityStatus(model_objective_value, model_objmin);
+  const display_search_button = !feasible;
 
   var ResultTableOptimize = require('../designtypes/' + model_type + '/ResultTableOptimize.jsx'); // Dynamically load ResultTableOptimize
 //  console.log('ResultTable','ResultTableOptimize=',ResultTableOptimize);

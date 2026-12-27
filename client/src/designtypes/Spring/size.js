@@ -1,5 +1,7 @@
 import * as mo from './mat_offsets';
-import { toODOPPrecision } from '../../toODOPPrecision';
+import { getSizes } from '../size';
+import { addAlert } from '../../store/actions';
+import { WARN } from '../../components/Alerts';
 
 const tableColumns = {
   Wire_Dia: mo.wire_dia_filename,
@@ -31,17 +33,26 @@ export function getSizeTable(type, st) {
   return filename ? require('./' + filename + '.json') : undefined;
 }
 
-export function getSizeEntries(type, st, { includeNonStandard = true } = {}) {
+export function getSizeEntries(type, st) {
   const table = getSizeTable(type, st);
   const symbol = st.find((entry) => entry.name === type);
   if (!table || !symbol) return [];
 
-  const entries = table.slice(1).map(([size]) => [size, size.toString(), false]);
-  const selected = entries.find(([size]) => size === symbol.value);
-  if (selected) {
-    selected[2] = true;
-  } else if (includeNonStandard) {
-    entries.push([symbol.value, toODOPPrecision(symbol.value) + ' Non-std', true]);
+  return table.slice(1).map(([size]) => [size, size.toString(), size === symbol.value]);
+}
+
+export function checkStandardWireSize(store) {
+  const { model } = store.getState();
+  const sizes = getSizes(model, 'Wire_Dia');
+  if (sizes.length === 0) return;
+  const wire = model.symbol_table.find((symbol) => symbol.name === 'Wire_Dia');
+  if (!sizes.includes(wire.value)) {
+    store.dispatch(addAlert({
+      element: wire,
+      name: wire.name,
+      message: wire.name + ' is not a standard wire diameter',
+      severity: WARN,
+      help_url: '[Help](/docs/Help/DesignTypes/Spring/alerts.html#Wire_Dia_Non_Std)'
+    }));
   }
-  return entries.sort((a, b) => a[0] - b[0]);
 }

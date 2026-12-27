@@ -5,7 +5,7 @@ import { load, loadInitialState, changeUser, changeName, restoreAutoSave, delete
 import MainPage from "./MainPage";
 import { Button, Modal, Alert } from 'react-bootstrap';
 import config from '../config';
-import { displaySpinner } from "./Spinner";
+import { runWithSpinner } from "./Spinner";
 import { displayMessage } from "./Message";
 import { logUsage } from '../logUsage';
 import { startExecute } from './ExecutePanel';
@@ -108,8 +108,7 @@ export default function App() {
 //    console.log('App.getDesign', 'user=', user, 'type=', type, 'name=', name);
     let response;
     let phase = 'fetch';
-    displaySpinner(true);
-    axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs/' + encodeURIComponent(name), {
+    runWithSpinner(() => axios.get('/api/v1/designtypes/' + encodeURIComponent(type) + '/designs/' + encodeURIComponent(name), {
       headers: {
         Authorization: 'Bearer ' + user
       }
@@ -152,10 +151,7 @@ export default function App() {
       .catch(error => {
         logDesignFetchError(error, response, type, name, 'App', phase);
         displayMessage('Unable to load design \'' + name + '\' for type \'' + type + '\'. Please try again.');
-      })
-      .finally(() => {
-        displaySpinner(false);
-      });
+      }), { yieldToBrowser: false });
   }
 
   const onContextHelp = () => {

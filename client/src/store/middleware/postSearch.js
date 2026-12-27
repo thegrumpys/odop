@@ -1,7 +1,7 @@
 import { CONSTRAINED, FIXED, MIN, MAX } from '../actionTypes';
 import { changeInputSymbolValues, changeSymbolValue, enableDispatcher, inject, setSymbolFlag } from '../actions';
 import { getDiscreteSizeSymbols, getSizeTypes, getSizes, isAutoStandardPlotEnabled } from '../../designtypes/size';
-import { patsh } from './patsh';
+import { getIndependentInputs, compressInputValues, runPatternSearch } from './patsh';
 
 const neighborhoodRadius = 4;
 
@@ -68,25 +68,20 @@ function fallbackMessage(targets) {
   return message;
 }
 
-function independentInputs(model) {
-  return model.symbol_table.filter((symbol) => symbol.type === 'equationset' && symbol.input);
-}
-
 function refineTrial(store, objmin, merit) {
-  const model = store.getState().model;
-  const inputs = independentInputs(model);
-  const freeValues = inputs.filter((symbol) => !(symbol.lmin & FIXED)).map((symbol) => symbol.value);
-  if (freeValues.length === 0) return;
+  const pc = compressInputValues(store.getState().model);
+  if (pc.length === 0) return;
 
-  const { del, delmin, maxit, tol } = model.system_controls;
   store.dispatch(enableDispatcher(false));
-  const termination = patsh(store, freeValues, del, delmin, objmin, maxit, tol, merit);
-  let freeIndex = 0;
-  const values = inputs.map((symbol) => symbol.lmin & FIXED ? symbol.value : freeValues[freeIndex++]);
-  store.dispatch(enableDispatcher());
+  let result;
+  try {
+    result = runPatternSearch(store, pc, objmin, merit);
+  } finally {
+    store.dispatch(enableDispatcher());
+  }
   // Evaluate feasibility separately from any Seek merit used to guide the trial.
-  store.dispatch(changeInputSymbolValues(values));
-  return termination;
+  store.dispatch(changeInputSymbolValues(result.values));
+  return result.termination;
 }
 
 function evaluateTrial(store, baselineClone, combination, feasibilityLimit, objmin, termination, seekGoal, rank) {
@@ -173,7 +168,7 @@ export function postSearch(store, values, objmin, termination, seekGoal, { inclu
       if (evaluation) evaluation.selectedTrial = trialIndex;
       best = {
         score,
-        values: independentInputs(trial).map((symbol) => symbol.value),
+        values: getIndependentInputs(trial).map((symbol) => symbol.value),
         termination: trialTermination,
         sizeMessage: adoptedSizesMessage(combination)
       };
@@ -209,7 +204,7 @@ export function postSearch(store, values, objmin, termination, seekGoal, { inclu
     });
     if (startingSizes.every(([name, size]) => getSizes(startingModel, name).includes(size))) {
       return {
-        values: independentInputs(startingModel).map((symbol) => symbol.value),
+        values: getIndependentInputs(startingModel).map((symbol) => symbol.value),
         termination,
         sizeMessage: 'Retained the starting standard sizes. ' + adoptedSizesMessage(startingSizes),
         evaluation: evaluation && { ...evaluation, adopted: point(startingModel) }

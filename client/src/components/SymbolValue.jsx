@@ -21,8 +21,8 @@ import FormControlTypeNumber from './FormControlTypeNumber';
 import { logUsage } from '../logUsage';
 import { getAlertsByName } from './Alerts';
 import { displayMessage } from '../components/Message';
-import { displaySpinner } from '../components/Spinner';
-import FeasibilityIndicator from './FeasibilityIndicator';
+import { runWithSpinner } from '../components/Spinner';
+import FeasibilityIndicator, { getFeasibilityStatus } from './FeasibilityIndicator';
 import store from '../store/store';
 import { logValue } from '../logUsage';
 
@@ -102,15 +102,9 @@ const model_type = useSelector((state) => state.model.type);
 
   const doSearch = async (type) => {
 //    console.log('In SymbolValue.doSearch');
-    displaySpinner(true);
-    // Search runs synchronously in Redux middleware. Yield first so the browser
-    // can paint the spinner before the calculation blocks the main thread.
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
+    await runWithSpinner(() => {
       dispatch(search('Element ' + element.name+' '+(type === 'NOT FINITE' ? type : '')));
-    } finally {
-      displaySpinner(false);
-    }
+    });
   }
 
   const onSeekMinRequest = async (event) => {
@@ -130,15 +124,11 @@ const model_type = useSelector((state) => state.model.type);
     if (inverted_constraint) {
       return;
     }
-    displaySpinner(true);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
+    await runWithSpinner(() => {
       dispatch(saveAutoSave());
       dispatch(seek(element.name, MIN));
       logUsage('event', 'ActionSeek', { event_label: 'Element ' + element.name + ' MIN' });
-    } finally {
-      displaySpinner(false);
-    }
+    });
   }
 
   const onSeekMaxRequest = async (event) => {
@@ -158,15 +148,11 @@ const model_type = useSelector((state) => state.model.type);
     if (inverted_constraint) {
       return;
     }
-    displaySpinner(true);
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    try {
+    await runWithSpinner(() => {
       dispatch(saveAutoSave());
       dispatch(seek(element.name, MAX));
       logUsage('event', 'ActionSeek', { event_label: 'Element ' + element.name + ' MAX' });
-    } finally {
-      displaySpinner(false);
-    }
+    });
   }
 
   const onContextMenu = (e) => {
@@ -257,13 +243,9 @@ const model_type = useSelector((state) => state.model.type);
     if (typeof onBlur === "function") onBlur(event);
     if (state.model.system_controls.enable_auto_search && value !== element.value && state.model.result.objective_value >= state.model.system_controls.objmin && targetId !== 'searchButton' && targetId !== 'seekButton') {
       // Auto search runs synchronously. Yield so the UI can paint before the heavy work starts.
-      displaySpinner(true);
-      await new Promise((resolve) => setTimeout(resolve, 0));
-      try {
+      await runWithSpinner(() => {
         dispatch(search('Auto'));
-      } finally {
-        displaySpinner(false);
-      }
+      });
     }
   }
 
@@ -303,44 +285,10 @@ const model_type = useSelector((state) => state.model.type);
       </OverlayTrigger>;
   }
 
-  var feasibility_status;
-  var feasibility_tooltip;
-  var feasibility_class;
-  var display_search_button = false;
-  var display_seek_button = false;
-  if (element.type === 'equationset') {
-    if (!Number.isFinite(model_objective_value)) {
-      feasibility_status = "FEASIBILITY UNDEFINED";
-      feasibility_tooltip = 'FEASIBILITY UNDEFINED: computing constraints failed';
-      feasibility_class = "text-feasibility-undefined";
-      display_search_button = true;
-      display_seek_button = false;
-    } else if (model_objective_value > 8 * model_objmin) {
-      feasibility_status = "NOT FEASIBLE";
-      feasibility_tooltip = 'NOT FEASIBLE: constraints significantly violated';
-      feasibility_class = "text-not-feasible ";
-      display_search_button = true;
-      display_seek_button = false;
-    } else if (model_objective_value > model_objmin) {
-      feasibility_status = "CLOSE TO FEASIBLE";
-      feasibility_tooltip = 'CLOSE TO FEASIBLE: constraints slightly violated';
-      feasibility_class = "text-close-to-feasible ";
-      display_search_button = true;
-      display_seek_button = false;
-    } else if (model_objective_value > 0.0) {
-      feasibility_status = "FEASIBLE";
-      feasibility_tooltip = 'FEASIBLE: constraints not significantly violated';
-      feasibility_class = "text-feasible ";
-      display_search_button = false;
-      display_seek_button = true;
-    } else {
-      feasibility_status = "STRICTLY FEASIBLE";
-      feasibility_tooltip = 'STRICTLY FEASIBLE: no constraints violated';
-      feasibility_class = "text-strictly-feasible ";
-      display_search_button = false;
-      display_seek_button = true;
-    }
-  }
+  const { status: feasibility_status, tooltip: feasibility_tooltip, className: feasibility_class, feasible } =
+    getFeasibilityStatus(model_objective_value, model_objmin);
+  const display_search_button = element.type === 'equationset' && !feasible;
+  const display_seek_button = element.type === 'equationset' && feasible;
   var free_variables = '';
   model_symbol_table.forEach((element) => {
     if (element.type === 'equationset' && element.input && !(element.lmin & FIXED)) {

@@ -14,5 +14,3 @@ export function getSizeEntries(type, st) {
 export function getSizeTableName(type, st) {
     return undefined;
 }
-
-export { getSizeColors } from '../size';

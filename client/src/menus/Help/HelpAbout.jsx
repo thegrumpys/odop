@@ -4,7 +4,7 @@ import { Button, Modal, NavDropdown } from 'react-bootstrap';
 import { version as release_version } from '../../version';
 import { logUsage } from '../../logUsage';
 import { displayMessage } from '../../components/Message';
-import { displaySpinner } from '../../components/Spinner';
+import { runWithSpinner } from '../../components/Spinner';
 import { useAuth } from '../../components/AuthProvider';
 import axios from '../../axiosConfig';
 
@@ -38,8 +38,7 @@ export default function HelpAbout() {
 
   const getDBSize = (user) => {
 //    console.log('HelpAbout.getDBSize');
-    displaySpinner(true);
-    axios.get('/api/v1/db_size', {
+    runWithSpinner(() => axios.get('/api/v1/db_size', {
       headers: {
         Authorization: 'Bearer ' + user
       }
@@ -55,10 +54,7 @@ export default function HelpAbout() {
 //        console.log('HelpAbout.getSize size=', size);
         setSize(size);
         logUsage('event', 'HelpAbout', { event_label: 'getDBSize: ' + size });
-      })
-      .finally(() => {
-        displaySpinner(false);
-      });
+      }), { yieldToBrowser: false });
   }
 
   return (
