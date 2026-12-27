@@ -22,13 +22,13 @@ export default function ActionSelectSize() {
   const [initialValues, setInitialValues] = useState(false);
   const dispatch = useDispatch();
 
-  const { getSizeTypes, getSizeEntries, getSizeColors } = require('../../designtypes/' + model_type + '/size.js');
+  const { getSizeTypes, getSizeEntries, getSizeColors, getSizeTableName } = require('../../designtypes/' + model_type + '/size.js');
   const availableTypes = getSizeTypes(model_symbol_table);
-  const sizes = sizeLists.get(type) ?? [];
+  const { entries: sizes = [], tableName } = sizeLists.get(type) ?? {};
   const selectedColor = sizes.find((entry) => entry.value === size)?.color;
 
   const selectType = (localType, lists) => {
-    const entries = lists.get(localType) ?? [];
+    const entries = lists.get(localType)?.entries ?? [];
     const selected = entries.find((entry) => entry.selected);
     setType(localType);
     setSize(selected?.value ?? 0);
@@ -46,9 +46,12 @@ export default function ActionSelectSize() {
       for (const localType of localTypes) {
         const entries = getSizeEntries(localType, symbols);
         const colors = getSizeColors(state, localType, entries);
-        lists.set(localType, entries.map(([value, label, selected]) => ({
-          value, label, selected, color: colors.get(value)
-        })));
+        lists.set(localType, {
+          entries: entries.map(([value, label, selected]) => ({
+            value, label, selected, color: colors.get(value)
+          })),
+          tableName: getSizeTableName?.(localType, symbols)
+        });
       }
       setInitialValues(localTypes.map((localType) => {
         const element = symbols.find((entry) => entry.name === localType);
@@ -130,7 +133,7 @@ export default function ActionSelectSize() {
             )}
           </Form.Select>
           <br />
-          <Form.Label htmlFor="sizeEntrySelect">Select size:</Form.Label>
+          <Form.Label htmlFor="sizeEntrySelect">Select size from <span id="sizeTableName" className="text-muted">{tableName ?? 'Unavailable'}</span>:</Form.Label>
           <Form.Select className="standard-size-select" id="sizeEntrySelect" onChange={onSelectSizeEntry} value={size} style={{ color: selectedColor }}>
             {sizes.map((element, index) => (
               <option key={index} value={element.value} style={{ color: element.color }}>{element.label}</option>

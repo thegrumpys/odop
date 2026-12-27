@@ -609,6 +609,7 @@ test('Select Size colors each size from the opening design and refreshes only wh
   await newDesign('Spring/Compression');
   const initial = store.getState();
   await menu('Action', 'Select Size…');
+  expect(document.querySelector('label[for="sizeEntrySelect"]').textContent).toContain('Select size from wire_dia_us_mw.json:');
   expect(expectSizeColors('#sizeEntrySelect', initial, 'Wire_Dia')).toBeGreaterThan(0);
   const wireColors = optionColors('#sizeEntrySelect');
   expect(new Set(wireColors.map(([, color]) => color)).size).toBeGreaterThan(1);
@@ -619,6 +620,7 @@ test('Select Size colors each size from the opening design and refreshes only wh
   expectSelectedSizeColor('#sizeEntrySelect');
   expect(wireSelect.style.color).not.toBe(originalColor);
   await input('#sizeTypeSelect', 'OD_Free');
+  expect(document.querySelector('#sizeTableName').textContent).toContain('od_free_us.json');
   expectSizeColors('#sizeEntrySelect', initial, 'OD_Free');
   const outsideColors = optionColors('#sizeEntrySelect');
   expect(store.getState().model).toBe(initial.model);
@@ -628,6 +630,7 @@ test('Select Size colors each size from the opening design and refreshes only wh
   expect(optionColors('#sizeEntrySelect')).toEqual(outsideColors);
   expectSelectedSizeColor('#sizeEntrySelect');
   await input('#sizeTypeSelect', 'Wire_Dia');
+  expect(document.querySelector('#sizeTableName').textContent).toContain('wire_dia_us_mw.json');
   expect(optionColors('#sizeEntrySelect')).toEqual(wireColors);
   expectSelectedSizeColor('#sizeEntrySelect');
   await click(button('Cancel', document.querySelector('.modal.show')));
@@ -645,7 +648,17 @@ test('Calculator wire size dropdown colors each size without editing the model o
   const initial = store.getState();
   const wireField = () => document.querySelector('#sn_Wire_Dia + td input');
   await click(wireField());
-  await click(document.querySelector('.modal.show input[name="value_input"]'));
+  const wireDialog = document.querySelector('.modal.show');
+  expect(wireDialog.querySelector('#wireSizeTableName').textContent).toContain('wire_dia_us_mw.json');
+  const radioGroup = wireDialog.querySelector('[aria-label="Wire diameter input method"]');
+  const standardLabel = radioGroup.querySelector('label[for="select_std_size"]');
+  expect(standardLabel.textContent).toContain('Select std size from wire_dia_us_mw.json');
+  expect(standardLabel.querySelector('span#wireSizeTableName')).not.toBeNull();
+  expect(standardLabel.querySelector('.text-break')).not.toBeNull();
+  expect(radioGroup.classList.contains('d-flex')).toBe(true);
+  expect(radioGroup.querySelectorAll('input[type="radio"]')).toHaveLength(2);
+  expect(radioGroup.compareDocumentPosition(wireDialog.querySelector('#IVTitle')) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  await click(wireDialog.querySelector('#select_std_size'));
   expect(expectSizeColors('#svwd_Wire_Dia', initial, 'Wire_Dia')).toBeGreaterThan(0);
   const colors = optionColors('#svwd_Wire_Dia');
   expect(new Set(colors.map(([, color]) => color)).size).toBeGreaterThan(1);
@@ -668,6 +681,21 @@ test('Calculator wire size dropdown colors each size without editing the model o
   expectSizeColors('#svwd_Wire_Dia', changed, 'Wire_Dia');
   expect(optionColors('#svwd_Wire_Dia')).not.toEqual(selectedColors);
   expect(store.getState().model).toBe(changed.model);
+});
+
+test('Both size dialogs show the selected metric material table', async () => {
+  await renderApp();
+  await newDesign('Spring/Torsion', 'Metric');
+  act(() => store.dispatch(changeSymbolValue('Material_Type', 8)));
+  await settle();
+  await menu('Action', 'Select Size…');
+  expect(document.querySelector('#sizeTableName').textContent).toContain('wire_dia_metric_316.json');
+  await input('#sizeTypeSelect', 'OD_Free');
+  expect(document.querySelector('#sizeTableName').textContent).toContain('od_free_metric.json');
+  await click(button('Cancel', document.querySelector('.modal.show')));
+  await menu('View', 'Calculator');
+  await click(document.querySelector('#sn_Wire_Dia + td input'));
+  expect(document.querySelector('#wireSizeTableName').textContent).toContain('wire_dia_metric_316.json');
 });
 
 test('Dropdown Search honors other enabled Auto Standard sizes and leaves the live design intact', async () => {

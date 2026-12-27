@@ -5,7 +5,6 @@ import { MIN, MAX, FIXED, CONSTRAINED } from '../../store/actionTypes';
 import { fixSymbolValue, freeSymbolValue, changeResultTerminationCondition } from '../../store/actions';
 import { load, search, seek, saveAutoSave, changeSymbolValue } from '../../store/actions';
 import { displaySpinner } from '../../components/Spinner';
-import * as mo from './mat_offsets';
 import NameValueUnitsHeaderIndependentVariable from '../../components/NameValueUnitsHeaderIndependentVariable';
 import NameValueUnitsHeaderDependentVariable from '../../components/NameValueUnitsHeaderDependentVariable';
 import NameValueUnitsRowDependentVariable from '../../components/NameValueUnitsRowDependentVariable';
@@ -347,48 +346,12 @@ export default function SymbolValueWireDia({ className, element, index, onChange
 //    console.log('SymbolValueWireDia.onModifiedFlag');
     setModified(true);
   }
-//        console.log('SymbolValueWireDia.render ../' + model_type + '/symbol_table_offsets.js');
-  var o = require('../' + model_type + '/symbol_table_offsets.js'); // Dynamically load table
-//        console.log('SymbolValueWireDia.render o =', o);
-// Find size name, load size table, and get wire diameter value
-//        console.log('SymbolValueWireDia.render model_symbol_table[o.Material_File].value =', model_symbol_table[o.Material_File].value);
-  var m_tab;
-  if (model_symbol_table[o.Material_File].value === "mat_metric.json")
-    m_tab = require('./mat_metric.json');
-  else
-    m_tab = require('./mat_us.json');
-//        console.log('SymbolValueWireDia.render m_tab =', m_tab);
-  var i = model_symbol_table[o.Material_Type].value;
-//        console.log('SymbolValueWireDia.render i=',i);
-  var wire_dia_filename = m_tab[i][mo.wire_dia_filename];
-//        console.log('SymbolValueWireDia.render wire_dia_filename=',wire_dia_filename);
-  var wire_dia_table = require('./' + wire_dia_filename + '.json'); // Dynamically load table
-  wire_dia_table = JSON.parse(JSON.stringify(wire_dia_table)); // clone so these updates are fresh
-  wire_dia_table.forEach((element) => {
-    element.push(element[0].toString()); // add labels
-  });
-//        console.log('SymbolValueWireDia.render wire_dia_table=',wire_dia_table);
-  const needle = element.value;
-//        console.log('SymbolValueWireDia.render needle=',needle);
-  var default_value = wire_dia_table.find((element, index) => {
-    if (index > 0) { // skip the column header
-      if (element[0] !== needle)
-        return false; // keep looking
-      else
-        return true; // were done
-    } else {
-      return false; // keep looking
-    }
-  });
-//        console.log('SymbolValueWireDia.render default_value=',default_value);
-  if (default_value === undefined) {
-    wire_dia_table[0] = [needle, toODOPPrecision(needle) + " Non-std"]; // Replace column header with non-std value
-  } else {
-    wire_dia_table.shift(); // Remove column header if there is no non-std value
-  }
-//        console.log('SymbolValueWireDia.render wire_dia_table=',wire_dia_table);
-  var sorted_wire_dia_table = wire_dia_table.sort(function(a, b) { return a[0] - b[0]; }); // sort by value
-//        console.log('SymbolValueWireDia.render sorted_wire_dia_table=',sorted_wire_dia_table);
+  const { getSizeEntries, getSizeTableName } = require('../' + model_type + '/size.js');
+  const tableName = getSizeTableName(element.name, model_symbol_table);
+  const sorted_wire_dia_table = getSizeEntries(element.name, model_symbol_table);
+  const selectedEntry = sorted_wire_dia_table.find((entry) => entry[2]);
+  const standardInputAvailable = sorted_wire_dia_table.length > 0;
+  const showStandardInput = !valueInput && standardInputAvailable;
 
   var sv_results = getAlertsByName(element.name, true);
   var sv_value_class = sv_results.className + ' text-end ';
@@ -505,7 +468,7 @@ export default function SymbolValueWireDia({ className, element, index, onChange
             </OverlayTrigger>
             :
             ''}
-          <Form.Control readOnly type="text" className={sv_value_class} value={default_value === undefined ? toODOPPrecision(element.value) + " Non-std" : element.value} onClick={onContextMenu} />
+          <Form.Control readOnly type="text" className={sv_value_class} value={selectedEntry?.[1] ?? toODOPPrecision(element.value) + " Non-std"} onClick={onContextMenu} />
         </InputGroup>
       </td>
       {editShow && <Modal show={editShow} onHide={onClose}>
@@ -554,23 +517,21 @@ export default function SymbolValueWireDia({ className, element, index, onChange
             ''
           }
           {error !== '' ? <Alert variant="danger"> {error} </Alert> : ''}
+          {element.type === "equationset" && element.input && !element.hidden &&
+            <div className="mb-3 text-center">
+              <div className="d-flex flex-wrap justify-content-center gap-3 text-start" role="group" aria-label="Wire diameter input method">
+                <Form.Check type="radio" id="select_std_size" name="value_input" style={{ flex: '1 1 12rem', minWidth: 0 }}
+                  label={<span className="text-break">Select std size from <span id="wireSizeTableName">{tableName ?? 'unavailable table'}</span></span>}
+                  checked={showStandardInput} disabled={!standardInputAvailable} onChange={onRadio} />
+                <Form.Check type="radio" id="enter_non_std_size" name="value_input" label="Enter non-std value"
+                  checked={!showStandardInput} onChange={onRadio} />
+              </div>
+            </div>}
           <Table className="table-secondary border border-secondary" size="sm">
             {element.type === "equationset" && element.input && !element.hidden &&
               <>
                 <NameValueUnitsHeaderIndependentVariable />
                 <tbody key={element.name}>
-                  <tr>
-                    <td colSpan="2"></td>
-                    <td colSpan="2">
-                      <InputGroup>
-                        <InputGroup.Radio name="value_input" checked={!valueInput} onChange={onRadio} /><InputGroup.Text>Select std size</InputGroup.Text>
-                      </InputGroup>
-                      <InputGroup>
-                        <InputGroup.Radio name="value_input" checked={valueInput} onChange={onRadio} /><InputGroup.Text>Enter non-std value</InputGroup.Text>
-                      </InputGroup>
-                    </td>
-                    <td></td>
-                  </tr>
                   <tr>
                     <td className="align-middle" colSpan="2" id={'independent_variable_' + index}>
                       <OverlayTrigger placement="top" overlay={element.tooltip !== undefined && <Tooltip><div dangerouslySetInnerHTML={{__html: element.tooltip}}></div></Tooltip>}>
@@ -579,10 +540,10 @@ export default function SymbolValueWireDia({ className, element, index, onChange
                     </td>
                     <td className="align-middle" colSpan="2">
                       <InputGroup>
-                        {(valueInput ?
+                        {(!showStandardInput ?
                           <FormControlTypeNumber id={'svwd_' + element.name} icon_alerts={nvu_icon_alerts} className={nvu_value_class} step="any" value={element.value} validmin={element.validmin} validmax={element.validmax} onChangeValid={onChangeValidLocal} onChangeInvalid={onChangeInvalidLocal} onFocus={onFocusLocal} onBlur={onBlurLocal} onKeyPress={onKeyPressLocal} />
                           :
-                          <Form.Select id={'svwd_' + element.name} disabled={!element.input} className={sizeSelectClass + " standard-size-select"} style={{ color: selectedSizeColor }} value={default_value === undefined ? element.value : default_value[0]} onChange={onSelectLocal} onFocus={onFocusLocal} onBlur={onBlurLocal} >
+                          <Form.Select id={'svwd_' + element.name} disabled={!element.input} className={sizeSelectClass + " standard-size-select"} style={{ color: selectedSizeColor }} value={element.value} onChange={onSelectLocal} onFocus={onFocusLocal} onBlur={onBlurLocal} >
                             {sorted_wire_dia_table.map((value, index) => <option key={index} value={value[0]} style={{ color: sizeColors.get(value[0]) }}>{value[1]}</option>)}
                           </Form.Select>
                         )}
