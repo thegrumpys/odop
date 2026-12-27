@@ -514,7 +514,10 @@ test.each(['manual', 'automatic'])('Auto Standard Plot shows the %s Search basel
   expect(adopted.sizes.OD_Free).toBe(symbol('OD_Free').value);
   expect(adopted.weight).toBeCloseTo(symbol('Weight').value, 10);
 
-  await click(button('Auto Standard Plot'));
+  const plotButton = button('Auto Standard Plot');
+  expect(plotButton.closest('#ObjectiveValue')).not.toBeNull();
+  expect(plotButton.parentElement.classList.contains('text-center')).toBe(true);
+  await click(plotButton);
   const modal = document.querySelector('.modal.show');
   expect(modal.textContent).toContain('Initial Search');
   const circles = modal.querySelectorAll('circle');
@@ -691,6 +694,41 @@ test('Dropdown Search honors other enabled Auto Standard sizes and leaves the li
     expect(colors.get(value)).toBe(feasibilityColors[getFeasibilityCategory(model.result.objective_value, objmin)]);
   }
   expect(store.getState().model).toBe(state.model);
+});
+
+test.each(['production', 'staging'])('Auto Standard adopts sizes after Search and Seek without showing a plot in %s', async (environment) => {
+  const originalEnvironment = config.node.env;
+  config.node.env = environment;
+  try {
+    await renderApp();
+    await newDesign('Spring/Compression');
+    await click(div.querySelector('#auto_std_size_wire_dia'));
+    await toggleAutoStandardOutside();
+    await click(div.querySelector('#nvuriv_checkbox_Force_1'));
+    await click(div.querySelector('#nvuriv_checkbox_Force_2'));
+    await click(div.querySelector('#cmnrdv_checkbox_L_Stroke'));
+    await input('#cmnrdv_cmin_L_Stroke', '1.75');
+    await click(document.getElementById('searchButton'));
+
+    const wireSizes = require('../designtypes/Spring/wire_dia_us_mw.json').slice(1).map(([size]) => size);
+    const outsideSizes = require('../designtypes/Spring/od_free_us.json').slice(1).map(([size]) => size);
+    expect(wireSizes).toContain(symbol('Wire_Dia').value);
+    expect(outsideSizes).toContain(symbol('OD_Free').value);
+    expect(store.getState().model.result.auto_standard_evaluation).toBeUndefined();
+    expect(button('Auto Standard Plot')).toBeNull();
+
+    await menu('Action', 'Seek (optimize)…');
+    await input('.modal.show select', 'Weight');
+    await click(button('Min', document.querySelector('.modal.show')));
+    await click(button('Seek', document.querySelector('.modal.show')));
+    expect(wireSizes).toContain(symbol('Wire_Dia').value);
+    expect(outsideSizes).toContain(symbol('OD_Free').value);
+    expect(store.getState().model.result.termination_condition).toMatch(/Seek completed.*Standard Size/);
+    expect(store.getState().model.result.auto_standard_evaluation).toBeUndefined();
+    expect(button('Auto Standard Plot')).toBeNull();
+  } finally {
+    config.node.env = originalEnvironment;
+  }
 });
 
 test('Auto Standard Plot shows the Seek Min Wire_Dia evaluation', async () => {

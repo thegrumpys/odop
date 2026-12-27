@@ -5,6 +5,7 @@ import { changeSymbolValue, enableDispatcher, inject, setSymbolFlag } from '../s
 import { DISCRETE, FIXED, MIN, MAX } from '../store/actionTypes';
 import { search } from '../store/middleware/search';
 import { feasibilityColors, getFeasibilityCategory } from '../components/FeasibilityIndicator';
+import config from '../config';
 
 export function getDiscreteSizeSymbols(symbolTable) {
   return symbolTable.filter((symbol) => symbol.type === 'equationset' &&
@@ -29,6 +30,10 @@ export function getSizes(model, name) {
   return getSizeEntries(name, symbol_table, { includeNonStandard: false })
     .map(([size]) => size)
     .filter(Number.isFinite);
+}
+
+export function isAutoStandardPlotEnabled() {
+  return config.node.env === 'development' || config.node.env === 'test';
 }
 
 export function getSizeColors(state, name, entries) {

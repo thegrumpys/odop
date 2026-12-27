@@ -10,7 +10,7 @@ import { displayMessage } from '../components/Message';
 import { displaySpinner } from '../components/Spinner';
 import AlertsAccordion from "./AlertsAccordion"
 import store from "../store/store";
-import { getDiscreteSizeSymbols } from '../designtypes/size';
+import { getDiscreteSizeSymbols, isAutoStandardPlotEnabled } from '../designtypes/size';
 
 export default function ResultTable() {
 //  console.log('ResultTable - Mounting...');
@@ -26,7 +26,7 @@ export default function ResultTable() {
   const model_termination_condition = useSelector((state) => state.model.result.termination_condition);
   const model_search_completed = useSelector((state) => state.model.result.search_completed);
   const evaluation = useSelector((state) => state.model.result.auto_standard_evaluation);
-  const canPlot = evaluation?.dimensions?.length > 0 && evaluation.dimensions.length <= 2;
+  const canPlot = isAutoStandardPlotEnabled() && evaluation?.dimensions?.length > 0 && evaluation.dimensions.length <= 2;
   const dispatch = useDispatch();
 
   const autoStandardSizeMessages = getDiscreteSizeSymbols(model_symbol_table)
@@ -251,7 +251,7 @@ export default function ResultTable() {
                     <b>Status</b>
                   </OverlayTrigger>
                   <FeasibilityIndicator />
-                  {canPlot && <div className="mt-1">
+                  {canPlot && <div className="mt-1 text-center">
                     <Button size="sm" variant="outline-primary" onClick={() => setPlotShow(true)}>Auto Standard Plot</Button>
                   </div>}
                 </td>

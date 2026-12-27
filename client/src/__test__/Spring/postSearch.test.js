@@ -13,6 +13,7 @@ import { setSclDen } from '../../store/middleware/setSclDen';
 import { updateObjectiveValue } from '../../store/middleware/updateObjectiveValue';
 import { search } from '../../store/middleware/search';
 import store from '../../store/store';
+import config from '../../config';
 
 function loadSpring(initialState, diameter, lmin, lmax, objmin, enableAutoStandardSize = 1, outsideSettings) {
   const model = JSON.parse(JSON.stringify(initialState));
@@ -146,5 +147,38 @@ it.each([
       'Wire_Dia set to Non-Standard Size because Wire_Dia is outside the wire size table bounds.'
     );
     expect(result.termination_condition).toContain('Constraints on Wire_Dia exclude the nearest standard size.');
+  }
+});
+
+it('evaluates additional inspection points only in development and test', () => {
+  const originalEnvironment = config.node.env;
+  const patternSearch = jest.spyOn(require('../../store/middleware/patsh'), 'patsh');
+  const objmin = 1e-10;
+  const outside = { value: 1.15, lmin: CONSTRAINED, cmin: 1.14 };
+  function runSearch(environment) {
+    config.node.env = environment;
+    loadSpring(compressionUS, 0.107, 0, CONSTRAINED, objmin, 1, outside);
+    patternSearch.mockClear();
+    expect(search(store, objmin)).toBeLessThanOrEqual(objmin);
+    const { result, symbol_table } = store.getState().model;
+    return { result, values: symbol_table.map((symbol) => symbol.value), calls: patternSearch.mock.calls.length };
+  }
+  try {
+    const development = runSearch('development');
+    expect(development.result.auto_standard_evaluation.neighborhood.points).toHaveLength(81);
+    const test = runSearch('test');
+    expect(test.result.auto_standard_evaluation.neighborhood.points).toHaveLength(81);
+    expect(test.values).toEqual(development.values);
+    expect(test.calls).toBe(development.calls);
+    for (const environment of ['production', 'staging']) {
+      const result = runSearch(environment);
+      expect(result.result.auto_standard_evaluation).toBeUndefined();
+      expect(result.result.termination_condition).toBe(development.result.termination_condition);
+      expect(result.values).toEqual(development.values);
+      expect(result.calls).toBeLessThan(development.calls);
+    }
+  } finally {
+    config.node.env = originalEnvironment;
+    patternSearch.mockRestore();
   }
 });

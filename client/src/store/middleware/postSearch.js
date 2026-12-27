@@ -1,6 +1,6 @@
 import { CONSTRAINED, FIXED, MIN, MAX } from '../actionTypes';
 import { changeInputSymbolValues, changeSymbolValue, enableDispatcher, inject, setSymbolFlag } from '../actions';
-import { getDiscreteSizeSymbols, getSizeTypes, getSizes } from '../../designtypes/size';
+import { getDiscreteSizeSymbols, getSizeTypes, getSizes, isAutoStandardPlotEnabled } from '../../designtypes/size';
 import { patsh } from './patsh';
 
 const neighborhoodRadius = 4;
@@ -148,7 +148,7 @@ export function postSearch(store, values, objmin, termination, seekGoal, { inclu
       ...(weightSymbol && { weight: value('Weight') })
     };
   };
-  const evaluation = {
+  const evaluation = isAutoStandardPlotEnabled() ? {
     operation: seekGoal ? 'Seek' : 'Search',
     objmin: feasibilityLimit,
     dimensions: targets.map(({ symbol }) => ({ name: symbol.name, units: symbol.units })),
@@ -158,18 +158,18 @@ export function postSearch(store, values, objmin, termination, seekGoal, { inclu
     baseline: point(model),
     trials: [],
     selectedTrial: null
-  };
+  } : undefined;
   let best;
   for (const combination of combinations) {
     const { trial, trialTermination } = evaluateTrial(store, baselineClone, combination, feasibilityLimit, objmin, termination, seekGoal, rank);
 
-    const trialIndex = evaluation.trials.length;
-    evaluation.trials.push(point(trial));
+    const trialIndex = evaluation?.trials.length;
+    evaluation?.trials.push(point(trial));
     if (!feasible(trial)) continue;
 
     const score = rank(trial);
     if (!best || score < best.score) {
-      evaluation.selectedTrial = trialIndex;
+      if (evaluation) evaluation.selectedTrial = trialIndex;
       best = {
         score,
         values: independentInputs(trial).map((symbol) => symbol.value),
@@ -181,7 +181,7 @@ export function postSearch(store, values, objmin, termination, seekGoal, { inclu
 
   // The additional inspection trials use the same continuous solution as the
   // original trials. They do not participate in the adoption decision.
-  if (includeNeighborhood && targets.length <= 2) {
+  if (evaluation && includeNeighborhood && targets.length <= 2) {
     const neighborhoodTargets = targets.map(({ symbol }) => ({
       symbol,
       sizes: getNeighborhoodSizes(model, symbol)
@@ -211,7 +211,7 @@ export function postSearch(store, values, objmin, termination, seekGoal, { inclu
         values: independentInputs(startingModel).map((symbol) => symbol.value),
         termination,
         sizeMessage: 'Retained the starting standard sizes. ' + adoptedSizesMessage(startingSizes),
-        evaluation: { ...evaluation, adopted: point(startingModel) }
+        evaluation: evaluation && { ...evaluation, adopted: point(startingModel) }
       };
     }
   }
