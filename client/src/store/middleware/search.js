@@ -6,7 +6,7 @@ import { getDiscreteSizeSymbols } from '../../designtypes/size';
 import { postSearch } from './postSearch';
 
 // Search
-export function search(store, objmin, merit, { includeNeighborhood = true } = {}) {
+export function search(store, objmin, merit, { applyStandardSizes = true, includeNeighborhood = true } = {}) {
 //    console.log('Search occurred');
 //    console.log('Entering search store=',store,'objmin=',objmin,'merit=',merit);
 //    console.trace();
@@ -76,7 +76,7 @@ export function search(store, objmin, merit, { includeNeighborhood = true } = {}
     }
     var ncode = ncode_1;
     let evaluation;
-    if (!merit && getDiscreteSizeSymbols(store_state.model.symbol_table).some((symbol) => !(symbol.lmin & FIXED))) {
+    if (applyStandardSizes && !merit && getDiscreteSizeSymbols(store_state.model.symbol_table).some((symbol) => !(symbol.lmin & FIXED))) {
       const result = postSearch(shadow_store, p, objmin, ncode, undefined, { includeNeighborhood });
       p = result.values;
       evaluation = result.evaluation;

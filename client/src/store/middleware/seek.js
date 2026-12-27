@@ -103,7 +103,7 @@ export function seek(store, action) {
         if (design.model.system_controls.ioopt > 5) {
             console.log('08 SEARCHING FOR A FEASIBLE START POINT ...');
         }
-        obj = search(store, design.model.system_controls.objmin);
+        obj = search(store, design.model.system_controls.objmin, undefined, { applyStandardSizes: false });
         design = store.getState(); // Re-access store to get latest element values
         if (design.model.system_controls.ioopt > 5) {
             temp = design.model.symbol_table[SOUGHT - 1].value;

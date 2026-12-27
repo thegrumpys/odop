@@ -6,6 +6,11 @@ const tableColumns = {
   OD_Free: mo.od_free_filename
 };
 
+export function getSizeTypes(st, { includeUnavailable = false } = {}) {
+  const propCalcMethod = st.find((symbol) => symbol.name === 'Prop_Calc_Method');
+  return includeUnavailable || propCalcMethod?.value === 1 ? Object.keys(tableColumns) : [];
+}
+
 function getTableFilename(type, st) {
   const column = tableColumns[type];
   const materialType = st.find((symbol) => symbol.name === 'Material_Type')?.value;

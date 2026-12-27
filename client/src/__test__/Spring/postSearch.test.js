@@ -5,8 +5,8 @@ import { initialState as extensionMetric } from '../../designtypes/Spring/Extens
 import { initialState as torsionUS } from '../../designtypes/Spring/Torsion/initialState';
 import { initialState as torsionMetric } from '../../designtypes/Spring/Torsion/initialState_metric_units';
 import { initialSystemControls } from '../../initialSystemControls';
-import { CONSTRAINED, DISCRETE, FIXED } from '../../store/actionTypes';
-import { inject, enableDispatcher } from '../../store/actions';
+import { CONSTRAINED, DISCRETE, FIXED, MIN } from '../../store/actionTypes';
+import { inject, enableDispatcher, loadInitialState, setSymbolFlag, fixSymbolValue, changeSymbolConstraint, seek } from '../../store/actions';
 import { invokeInit } from '../../store/middleware/invokeInit';
 import { invokeEquationSet } from '../../store/middleware/invokeEquationSet';
 import { setSclDen } from '../../store/middleware/setSclDen';
@@ -73,6 +73,42 @@ describe.each([
     expect(wire.cmin).toBe(baselineDiameter);
     expect(wire.cmax).toBe(baselineDiameter);
   });
+});
+
+it('retains an existing standard wire diameter across repeated equally feasible Searches', () => {
+  const objmin = 1e-10;
+  loadSpring(compressionUS, 0.105, 0, 0, objmin);
+  for (let i = 0; i < 3; i++) {
+    expect(search(store, objmin)).toBe(0);
+    const { symbol_table, result } = store.getState().model;
+    expect(symbol_table.find((symbol) => symbol.name === 'Wire_Dia').value).toBe(0.105);
+    expect(result.auto_standard_evaluation.trials.map((trial) => [trial.sizes.Wire_Dia, trial.objective]))
+      .toEqual([[0.105, 0], [0.106, 0]]);
+  }
+});
+
+it('defers standard-size adoption until the final stage of Seek including feasibility recovery', () => {
+  store.dispatch(loadInitialState('Spring/Compression'));
+  store.dispatch(setSymbolFlag('Wire_Dia', MIN, DISCRETE));
+  store.dispatch(fixSymbolValue('Force_1', 10));
+  store.dispatch(fixSymbolValue('Force_2', 39));
+  store.dispatch(setSymbolFlag('L_Stroke', MIN, CONSTRAINED));
+  store.dispatch(changeSymbolConstraint('L_Stroke', MIN, 1.75));
+  const searchSpy = jest.spyOn(require('../../store/middleware/search'), 'search');
+  const postSearchSpy = jest.spyOn(require('../../store/middleware/postSearch'), 'postSearch');
+  try {
+    store.dispatch(seek('Weight', MIN));
+    expect(searchSpy).toHaveBeenCalledTimes(3);
+    expect(searchSpy.mock.calls[1][2]).toBeUndefined();
+    expect(postSearchSpy).toHaveBeenCalledTimes(1);
+    expect(postSearchSpy.mock.calls[0][4]).toMatchObject({ rank: expect.any(Function) });
+    const { result, system_controls } = store.getState().model;
+    expect(result.objective_value).toBeLessThanOrEqual(system_controls.objmin);
+    expect(result.auto_standard_evaluation.operation).toBe('Seek');
+  } finally {
+    searchSpy.mockRestore();
+    postSearchSpy.mockRestore();
+  }
 });
 
 it.each([

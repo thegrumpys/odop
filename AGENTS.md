@@ -25,17 +25,20 @@ Please adhere to the following standards when contributing code:
 - **API Endpoints:** Design clear and consistent RESTful API endpoints.
 - **Comments:** Provide clear and concise comments.
 - **Naming Conventions:** Use descriptive and consistent naming.
+- **Code Organization:** Prefer extending existing related modules and functions. Before creating a new file or separate entry point, check whether it belongs in an existing module and consolidate where that improves cohesion and avoids duplication.
 
 ## Testing Requirements
 
 - **Frontend:** Write unit tests for React components using Jest https://jestjs.io/ and integration tests. To run: "cd client; npm test"
 - **Backend:** Write unit and integration tests for API endpoints and server-side logic using Mocha https://mochajs.org/, chai, and chai-http. To run: "npm test"
 - **Run Tests:** Ensure all tests pass before submitting changes.
+- **Markdown:** Run `npm run harp-compile` from the repository root after any Markdown change to rebuild the documentation and Help search index.
 
 ## Workflow Instructions
 
 - **Pull Requests:** Do not open pull requests for this repository.
 - **Commits:** The user handles check-ins. Leave changes unstaged and uncommitted for the user.
+- **Help Screenshots:** Capture screenshots directly as PNGs and place them in `client/docs/Help/img/`.
 
 ## Quality Assurance
 
@@ -48,5 +51,8 @@ Please adhere to the following standards when contributing code:
 - Connect to database using mysql2 and axios when and where possible.
 - Use environment variables: FRONT_URL, JAWSDB_URL, and JAWSDB_TEST_URL for database access.
 - Deploy to Heroku
+- Discover standard-size support through each design type's `size.js`, including future design types. Use the available size tables to determine whether to show Auto Standard in the Alerts row.
+- Restrict Auto Standard Plot and its additional searches to development and test environments. PostSearch performs actual standard-size adoption during Search and Seek in production as well.
+- Calculate standard-size feasibility colors when the Action Select Size dialog or the Calculator standard-size selection opens. Use trial Searches on temporary copies of the design, preserving the actual model values, and retain the calculated colors until the selection is prepared again.
 
 **Note:** Instructions in this file should be prioritized based on the deepest nested `AGENTS.md` file.

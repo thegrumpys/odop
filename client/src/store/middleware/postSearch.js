@@ -14,6 +14,7 @@ function getNearbySizes(model, symbol) {
     if (size > symbol.value && (upper === undefined || size < upper)) upper = size;
   }
   const nearby = [lower, upper].filter((size) => size !== undefined);
+  if (lower === symbol.value) return nearby;
   return nearby.sort(symbol.name === 'Wire_Dia'
     ? (a, b) => b - a
     : (a, b) => Math.abs(a - symbol.value) - Math.abs(b - symbol.value));
