@@ -78,7 +78,7 @@ describe.each([
     const wire = symbol_table.find((symbol) => symbol.name === 'Wire_Dia');
     expect(result.termination_condition).toContain(selected === null
       ? 'Wire_Dia set to Non-Standard Size because of constraints on Wire_Dia.'
-      : 'Wire_Dia set to Standard Size ' + sizes[selected]);
+      : 'Wire_Dia set to Standard Size ' + sizes[selected] + '.');
     expect(wire.value).toBe(selected === null ? baselineDiameter : sizes[selected]);
     expect(wire.lmin & FIXED).toBe(0);
     expect(wire.lmax & FIXED).toBe(0);
@@ -87,6 +87,16 @@ describe.each([
     expect(wire.cmin).toBe(baselineDiameter);
     expect(wire.cmax).toBe(baselineDiameter);
   });
+});
+
+it('explains when no adjacent standard sizes are feasible', () => {
+  const objmin = 1e-10;
+  loadSpring(compressionUS, 0.107, 0, 0, objmin, 1, { value: 1.15, lmin: FIXED, lmax: FIXED });
+  store.dispatch(fixSymbolValue('Mean_Dia'));
+  expect(search(store, objmin)).toBeLessThanOrEqual(objmin);
+  const { result, symbol_table } = store.getState().model;
+  expect(symbol_table.find((symbol) => symbol.name === 'Wire_Dia').value).toBe(0.107);
+  expect(result.termination_condition).toMatch(/Wire_Dia set to Non-Standard Size because no adjacent standard sizes were found feasible\.$/);
 });
 
 it('retains an existing standard wire diameter across repeated equally feasible Searches', () => {

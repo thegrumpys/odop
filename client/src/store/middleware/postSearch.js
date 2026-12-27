@@ -64,6 +64,8 @@ function fallbackMessage(targets) {
     message += outsideTableBounds
       ? ' Constraints on ' + name + ' exclude the nearest standard size.'
       : ' because of constraints on ' + name + '.';
+  } else if (!outsideTableBounds) {
+    message += ' because no adjacent standard sizes were found feasible.';
   }
   return message;
 }
@@ -107,7 +109,7 @@ function evaluateTrial(store, baselineClone, combination, feasibilityLimit, objm
 }
 
 function adoptedSizesMessage(combination) {
-  return combination.map(([name, size]) => name + ' set to Standard Size ' + size).join('. ');
+  return combination.map(([name, size]) => name + ' set to Standard Size ' + size + '.').join(' ');
 }
 
 export function postSearch(store, values, objmin, termination, seekGoal, { includeNeighborhood = true } = {}) {
