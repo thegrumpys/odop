@@ -15,7 +15,7 @@ ___
 ___
 
 ## Auto Fix Feature   
-(a.k.a AutoFix, Auto-Fix)  
+(a.k.a. AutoFix, Auto-Fix)  
 
 When enabled, the [Auto Fix](/docs/Help/terminology.html#autoFix) feature 
 automatically sets Fixed status on independent variables modified by the user. 
@@ -102,26 +102,32 @@ and will not get a standard size.
 
 ### Enabling Auto Standard
 
-The **Auto Standard** control appears in the Alerts row in both Advanced View and Calculator View
-when the design type provides standard-size tables. For spring designs, `Wire_Dia` is the primary setting.
+The **Auto Standard** control appears in the Alerts row in both Advanced View and Calculator View 
+when the design type provides one or more standard-size tables. 
+For spring designs, `Wire_Dia` is the primary setting.  
 
-- Click the `Wire_Dia` checkbox to enable or disable automatic wire sizing immediately.
-- Click the `Wire_Dia` name or the dropdown arrow to open the list of standard-size variables.
-  The dropdown provides independent checkboxes for `Wire_Dia` and `OD_Free` (outside diameter).
-  The `Wire_Dia` checkbox in the dropdown and the one in the Alerts row control the same setting.
-- Check either variable or both. An unavailable standard-size table disables its checkbox.
-  A design type without standard-size tables, such as Piston-Cylinder or Solid, omits the Auto Standard control.
+- Click the variable checkbox to enable or disable automatic sizing for that variable. 
+- If standard size tables are available for multiple variables, 
+  use the dropdown arrow to open the list of standard-size variables. 
+  For example, in coil spring design, 
+  the dropdown provides independent checkboxes for `Wire_Dia` and `OD_Free` (outside diameter). 
+- Check either variable or both. 
+  An unavailable standard-size table disables its checkbox. 
+  A design type without standard-size tables, such as Piston-Cylinder or Solid, 
+  omits the Auto Standard control.  
 
-![Auto Standard dropdown showing the Wire_Dia and OD_Free checkboxes in the Alerts row](/docs/Help/img/AutoStandardDropdownUS.png "Auto Standard controls for a US Compression spring")
+**Auto Standard dropdown showing `Wire_Dia` and `OD_Free` checkboxes in the Alerts row** 
+![Auto Standard dropdown showing the Wire_Dia and OD_Free checkboxes in the Alerts row](/docs/Help/img/AutoStandardDropdownUS.png "Auto Standard controls for a US Compression spring")  
 
-Each checkbox is saved with its variable in the design and defaults to off in a new design.
-A Fixed variable keeps its checkbox setting for when it becomes Free again.
-Enabling a checkbox applies to future Search and Seek operations.
-When multiple variables are enabled and Free,
-ODOP tries combinations of nearby standard sizes and keeps the original feasible result if none of those combinations is feasible.
+Each checkbox setting is saved with its variable in the design and defaults to off in a new design. 
+A Fixed variable keeps its checkbox setting for when it becomes Free again.  
+
+Enabling a checkbox applies to future Search and Seek operations. 
+When multiple Auto Standard variables are enabled and Free, 
+ODOP tries combinations of nearby standard sizes and keeps the original feasible result if none of those combinations is feasible.  
 
 The ODOP Seek feature also tries nearby standard sizes after its continuous optimization. 
-It ranks feasible standard-size results by the Seek target and can keep a better feasible standard-size starting design.  
+It ranks feasible standard-size results by the Seek target and can keep a better feasible standard-size result.  
  
 See Also: 
  - [Selecting sizes and interpreting their feasibility colors in both views](/docs/Help/SpringDesign/selectSizeCatalog.html#stdSize)

@@ -5,8 +5,8 @@ selection of similar entries in spring catalogs.
 
 ### On this page:   
  - [Selecting a Standard Size](selectSizeCatalog.html#stdSize)  
- - [Feasibility colors of standard sizes](selectSizeCatalog.html#sizeColors)
  - [Selecting a Standard Wire Size in Calculator View](selectSizeCatalog.html#calcView)  
+ - [Feasibility colors of standard sizes](selectSizeCatalog.html#sizeColors)
  - [Selecting Entries From the Built-in Spring Catalogs](selectSizeCatalog.html#catalogs)  
  
 ___
@@ -16,26 +16,29 @@ ___
 
 ## Selecting a Standard Size in Advanced View or Calculator View
 
-The **Action : Select Size...** menu item is available in both Advanced View and Calculator View.
-Use **Select size type** to choose an Independent Variable with a standard-size table.
-ODOP:Spring provides standard sizes for `Wire_Dia` and `OD_Free` (outside diameter).
+The **Action : Select Size...** menu item is available in both Advanced View and Calculator View. 
+Use **Select size type** to choose an Independent Variable with a standard-size table. 
+ODOP:Spring provides standard sizes for `Wire_Dia` and `OD_Free` (outside diameter in the no load condition).  
 
-The **Select size from** label above the second dropdown identifies the active standard-size table by filename.
-The dropdown lists the table entries in increasing order of size. If the current value is a non-standard size,
+The **Select size from** label above the second dropdown identifies the active standard-size table by filename. 
+The dropdown lists the table entries in increasing order of size. 
+If the current value is a non-standard size, 
 ODOP includes the current value with a **Non-std** label.
 
 For example, the US Compression Startup design uses MUSIC_WIRE and the `wire_dia_us_mw.json` table for `Wire_Dia`.
+The wire diameter table depends on the selected material and the design's unit system. 
+The corresponding metric music wire table is `wire_dia_metric_mw.json`.  
 Selecting `OD_Free` changes the displayed table name to `od_free_us.json` and lists standard outside diameters.
-The wire diameter table depends on the selected material and the design's unit system.
-The corresponding metric music wire table is `wire_dia_metric_mw.json`.
 
-![Action Select Size dialog showing the wire diameter table name and black and green size choices](/docs/Help/img/SelectSizeColoredUS.png "Select Size dialog for a US Compression spring")
+**Action Select Size dialog showing the wire diameter table name and feasibility color coded size choices** 
+![Action Select Size dialog showing the wire diameter table name and feasibility color coded size choices](/docs/Help/img/SelectSizeColoredUS.png "Select Size dialog for a US Compression spring")
 
-Select a size and click **Select** to establish that value for the designated Independent Variable and put it in Fixed status.
-Use Search to adjust the other Free Independent Variables to satisfy the current constraints.
-Auto Search may initiate this adjustment automatically when a changed size makes the design infeasible.
-To let ODOP attempt standard sizes automatically during Search or Seek while keeping the variable Free,
-use the [Auto Standard](/docs/Help/autoFixSearchStdSize.html#AutoStdSize) control in the Alerts row.
+Highlight a size and click **Select** to establish that value for the designated 
+Independent Variable and put it in Fixed status. 
+Use Search to adjust the other Free Independent Variables to satisfy the current constraints. 
+Auto Search may initiate this adjustment automatically when a changed size makes the design infeasible. 
+To let ODOP attempt standard sizes automatically during Search or Seek while keeping the variable Free, 
+use the [Auto Standard](/docs/Help/autoFixSearchStdSize.html#AutoStdSize) control in the Alerts row.  
 
 ___
 
@@ -44,30 +47,26 @@ ___
 
 ## Feasibility colors of standard sizes
 
-When ODOP prepares a standard-size dropdown, it evaluates the listed sizes using independent trial Searches.
-Each trial starts from a copy of the design at the time the list is prepared. ODOP temporarily fixes the candidate size
-and lets Search adjust the remaining Free variables while respecting the existing Fixes and constraints.
-A spinner is displayed while these calculations are in progress.
+When ODOP prepares a standard-size dropdown, it evaluates the listed sizes using independent trial Searches. 
+Each trial starts from a copy of the design at the time the list is prepared. ODOP temporarily fixes the candidate size 
+and lets Search adjust the remaining Free variables while respecting the existing Fixes and constraints. 
+A spinner is displayed while these calculations are in progress.  
 
-The dropdown entries and the displayed selected size use the resulting Objective Value to determine their text color.
-The colors follow the [Feasibility Status Indicator](/docs/Help/feasibilityIndicator.html).
+The dropdown entries and the displayed selected size use the resulting Objective Value to determine their text color. 
+The colors follow the pattern established in: 
+[Feasibility Status Indicator](/docs/Help/feasibilityIndicator.html). 
 
-| Color | Feasibility | Trial Objective Value |
-| --- | --- | --- |
-| Black | STRICTLY FEASIBLE | Zero |
-| Green | FEASIBLE | Greater than zero and up to OBJMIN |
-| Orange | CLOSE TO FEASIBLE | Greater than OBJMIN and up to 8 × OBJMIN |
-| Red | NOT FEASIBLE | Greater than 8 × OBJMIN |
-| Purple | FEASIBILITY UNDEFINED | Non-finite Objective Value |
+These colors describe the prospective results of Search with each candidate size held Fixed. 
+Preparing the lists leaves the actual design unchanged. 
+Applying a size establishes that size in the design; 
+run Search as needed to obtain corresponding values for the other Free variables. 
+The other variable values from the preview Searches are temporary. 
 
-These colors describe the prospective results of Search with each candidate size held Fixed.
-Preparing the lists leaves the actual design unchanged. Applying a size establishes that size in the design;
-run Search as needed to obtain corresponding values for the other Free variables.
-The other variable values from the preview Searches are temporary.
-
-Colors are calculated when the **Action : Select Size...** dialog opens, when **Select std size** is chosen in the
-Calculator dialog, or when the Calculator dialog is reopened with standard-size selection already active.
-The colors remain as calculated while the list is displayed. Reopen the dialog to evaluate sizes against an updated design.
+Colors are calculated when the **Action : Select Size...** dialog opens, 
+when **Select std size from {_table name_}** is chosen in the Calculator dialog, 
+or when the Calculator dialog is reopened with standard-size selection already active. 
+The colors remain as calculated while the list is displayed. 
+Reopen the dialog to evaluate sizes against an updated design.  
 
 ___
 
@@ -76,13 +75,14 @@ ___
 
 ## Selecting a Standard Wire Size in Calculator View
 
-When specifying `Wire_Dia` with a standard material in ODOP:Spring's Calculator View,
-click the `Wire_Dia` value field to open the **Edit Independent Variable Wire_Dia** dialog.
-Two radio buttons above the Independent Variable header allow you to choose the input method.
+When specifying `Wire_Dia` with a standard material in ODOP:Spring's Calculator View, 
+click the `Wire_Dia` value field to open the **Edit Independent Variable Wire_Dia** dialog. 
+Two radio buttons above the Independent Variable header allow you to choose the input method. 
 
-- **Enter non-std value** enables ordinary numeric entry.
-- **Select std size from** identifies the current standard wire size table by filename and displays its size dropdown in the Value field.
-  The filename may wrap onto a second line when space is limited.
+- **Enter non-std value** enables ordinary numeric entry. 
+- **Select std size from {_table name_}** identifies the current standard wire size table by filename 
+and displays its size dropdown in the Value field. 
+  The filename may wrap onto a second line when space is limited.  
 
 ![Calculator Wire_Dia dialog with the Enter non-std value option selected and the standard table name in the other radio label](/docs/Help/img/CalculatorWireDiaNonStandardUS.png "Entering an arbitrary wire diameter in Calculator View")
 
