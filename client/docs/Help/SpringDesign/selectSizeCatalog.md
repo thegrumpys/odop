@@ -20,13 +20,13 @@ The **Action : Select Size...** menu item is available in both Advanced View and
 Use **Select size type** to choose an Independent Variable with a standard-size table. 
 ODOP:Spring provides standard sizes for `Wire_Dia` and `OD_Free` (outside diameter in the no load condition).  
 
-The **Select size from** label above the second dropdown identifies the active standard-size table by filename. 
+The **Select size from {_table name_}** label above the second dropdown identifies the active standard-size table by filename. 
 The dropdown lists the table entries in increasing order of size. 
 If the current value is a non-standard size, 
 ODOP includes the current value with a **Non-std** label.
 
 For example, the US Compression Startup design uses MUSIC_WIRE and the `wire_dia_us_mw.json` table for `Wire_Dia`.
-The wire diameter table depends on the selected material and the design's unit system. 
+The wire diameter table in use depends on the selected material and the design's unit system. 
 The corresponding metric music wire table is `wire_dia_metric_mw.json`.  
 Selecting `OD_Free` changes the displayed table name to `od_free_us.json` and lists standard outside diameters.
 
@@ -84,17 +84,22 @@ Two radio buttons above the Independent Variable header allow you to choose the 
 and displays its size dropdown in the Value field. 
   The filename may wrap onto a second line when space is limited.  
 
-![Calculator Wire_Dia dialog with the Enter non-std value option selected and the standard table name in the other radio label](/docs/Help/img/CalculatorWireDiaNonStandardUS.png "Entering an arbitrary wire diameter in Calculator View")
+**Calculator Wire_Dia dialog with the Enter non-std value option selected. 
+The standard table name appears in the other radio button label.** 
+![Calculator Wire_Dia standard size selection dialog](/docs/Help/img/CalculatorWireDiaNonStandardUS.png "Entering an arbitrary wire diameter in Calculator View")
 
-Choose **Select std size from wire_dia_us_mw.json** when using the US music wire table, for example.
-Click the Value dropdown to display the standard sizes with their [feasibility colors](selectSizeCatalog.html#sizeColors).
-The active table name changes with `Material_Type` and the design units.
+Choose **Select std size from wire_dia_us_mw.json** when using the US music wire table, for example. 
+Click the Value dropdown to display the standard sizes with their [feasibility colors](selectSizeCatalog.html#sizeColors). 
+The active table name changes with `Material_Type` and the design units.  
 
-![Calculator Wire_Dia dialog with the Select std size radio selected and the feasibility-colored wire diameter dropdown expanded](/docs/Help/img/CalculatorWireDiaStandardUS.png "Selecting a standard wire diameter in Calculator View")
+**Calculator Wire_Dia dialog with the Select std size from {_table name_} radio button selected. 
+Illustrates the feasibility-colored wire diameter dropdown expanded.** 
+![Calculator Wire_Dia dialog standard size selection with the Select std size radio button selected](/docs/Help/img/CalculatorWireDiaStandardUS.png "Selecting a standard wire diameter in Calculator View")
 
-Selecting a size in this dialog changes the wire diameter directly.
-With Auto Fix enabled, the new value is placed in Fixed status. You can also use the Fix checkbox yourself
-before running Search to adjust the other Free variables. Close the dialog when finished.
+Selecting a size in this dialog changes the wire diameter directly. 
+With Auto Fix enabled, the new value is placed in Fixed status. 
+You can also use the Fix checkbox yourself before running Search to adjust the other Free variables. 
+Close the dialog when finished.   
 
 ___
 
