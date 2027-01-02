@@ -106,19 +106,25 @@ ___
 
 Alert entry #S54
 ## Wire_Dia Non-standard 
-The current value of wire diameter (`Wire_Dia`) is not a standard (preferred) value for the selected material.  
+The current value of wire diameter (`Wire_Dia`) is not a 
+[standard (preferred)](../../SpringDesign/advancedSpringOperations.html#StdWireSize) 
+value for the selected material.  
 
 Multiple standard wire size tables are built into ODOP:Spring for US Customary and metric units.
 The selected material determines which wire diameter table is used.
 
-### Setting a standard wire size
+### Setting a standard wire size automatically
 
-- To let ODOP attempt standard wire sizes during Search or Seek, enable `Wire_Dia` in the Auto Standard control
-  in the Alerts row. Leave the diameter Free for automatic sizing.
-- **Advanced View** or **Calculator View**: Use **Action : Select Size...** to view the current table name
-  and the feasibility-colored standard sizes for `Wire_Dia`.
-- **Calculator View**: Click the `Wire_Dia` field and choose **Select std size from** the appropriate table
-  to display the colored size dropdown in the Value field.
+- To let ODOP attempt standard wire sizes during Search or Seek, enable `Wire_Dia` in the Auto Standard control in the Alerts row. 
+  Leave the diameter Free for automatic sizing. 
+  
+### Setting a standard wire size manually
+  
+- **Advanced View** or **Calculator View**: Use **Action : Select Size...** to view the current table name 
+  and the feasibility-colored standard sizes for `Wire_Dia`. 
+- **Calculator View**: Click the `Wire_Dia` field and choose **Select std size from {_table name_}** 
+  to enable the `Wire_Dia` dropdown. 
+  Select the dropdown in the `Wire_Dia` Value field to to display the standard size table.  
 
 See also:
  - [Auto Standard](/docs/Help/autoFixSearchStdSize.html#AutoStdSize)

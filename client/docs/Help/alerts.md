@@ -4,7 +4,8 @@ Alerts are informational messages that are produced as you change the values of 
  
 ![Alert panel](/docs/Help/img/AlertPanel.png "Alert panel")   
 
-For information about the automatic design controls in the Alerts row, see [Auto Fix, Auto Search, Auto Standard](/docs/Help/autoFixSearchStdSize.html).
+For more detailed information about the automatic design controls in the Alerts row, 
+see [Auto Fix, Auto Search, Auto Standard](/docs/Help/autoFixSearchStdSize.html).  
 
 Press Alert buttons on the main pages (Advanced and Calculator Views) 
 to see an alert presentation that is organized by severity: 
@@ -66,6 +67,7 @@ that will resolve the alerts.
  - [OD_Free exactly twice Wire_Dia](/docs/Help/DesignTypes/Spring/alerts.html#OD2xWire_Dia)  
  - [OD_Free equal to Wire_Dia](/docs/Help/DesignTypes/Spring/alerts.html#OD_eq_Wire_Dia)  
  - [Wire_Dia > ID_Free](/docs/Help/DesignTypes/Spring/alerts.html#Wire_Dia_GT_ID_Free)  
+ - [Wire_Dia Non-standard](/docs/Help/DesignTypes/Spring/alerts.html#Wire_Dia_Non_Std)  
  - [Material properties for this Wire_Dia may not be accurate](/docs/Help/DesignTypes/Spring/alerts.html#MatPropAccuracy)  
  - [FS_CycleLife MIN not set](/docs/Help/DesignTypes/Spring/alerts.html#FS_CycleLife_MIN_not_set)  
  - [Over-design concern](/docs/Help/DesignTypes/Spring/alerts.html#OverDesign)  
