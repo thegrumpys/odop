@@ -211,10 +211,12 @@ export default function AlertsAccordion() {
                   show={autoStandardShow} onToggle={(show) => setAutoStandardShow(show)}>
                   <OverlayTrigger placement="bottom" overlay={
                     <Tooltip id="auto-standard-size-help" className="tooltip-lg">
-                      <p>After a Search finds a feasible design, ODOP automatically tries nearby standard sizes for each checked variable that is Free and has a standard size table.</p>
-                      <p>Use the dropdown to access the standard-size settings.</p>
-                      <p>If multiple variables qualify, ODOP tries combinations of their nearby standard sizes. If none produces a feasible design, ODOP keeps the original feasible design.</p>
-                      <p>This setting applies only to future value changes.</p>
+                      <p>After a Search finds a feasible design, 
+                         ODOP automatically tries nearby standard sizes for each checked variable that is Free and has a standard size table.
+                         If multiple variables qualify, ODOP tries combinations of their nearby standard sizes. 
+                         If none produces a feasible design, ODOP keeps the original feasible design.</p>
+                      <p>Enabling a checkbox applies only to future Search and Seek operations.</p>
+                      <p>Use the <b>Action : Select Size...</b> dropdown to access the standard-size values.</p>
                       <p>For more information, enter <i>AutoStandard</i> in Help lookup (above).</p>
                     </Tooltip>}>
                     <InputGroup.Text tabIndex={0} className="fw-bold pe-1" style={headerLabelStyle}>Auto Standard</InputGroup.Text>
